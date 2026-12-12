@@ -50,6 +50,7 @@
 
 | Version | In short | On the car |
 | --- | --- | --- |
+| **v2.33** | Installer only: the cable-free link test no longer reports a failure on a working car | installer change |
 | **v2.32** | Fix: Track Owl (menu page), Configure gauges: the Change buttons did nothing | not yet tested |
 | **v2.31** | One boost reading in every app (Track Owl and Engine Owl now match Sport Owl) | not yet tested |
 | **v2.30** | Fix: a short silence of the car no longer blanks a whole live page | not yet tested |

@@ -163,7 +163,7 @@ check("copy of an app with a sub-folder is complete, absent app reported", "not 
       and os.path.isfile(os.path.join(call("/api/backups")[1]["folder"], boost[0]["session"], "BoostDeck", "layouts", "1280x480.xml")))
 
 ok, text = job({"action": "probe"})
-check("probe runs and reports no tunnel in demo", ok and "did not come up" in text)
+check("link test without a car program says NOT TESTED, never a failed link", ok and "NOT TESTED" in text and "did not come up" not in text)
 ok, text = job({"action": "fs-log"})
 check("log tool runs", ok and "no fsrender.log yet" in text)
 

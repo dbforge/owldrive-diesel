@@ -307,20 +307,45 @@ def find_bridge(car, plugins):
     return found[0] if found else None
 
 
+def read_bridge_log(car):
+    """The cable-free link's own log on the head unit, or '' when there is none yet."""
+    for cmd in ("on -f hu-omap cat /tmp/diagbridge.log", "cat /net/hu-omap/tmp/diagbridge.log", "cat /tmp/diagbridge.log"):
+        rc, out, _ = car.run(cmd)
+        if rc == 0 and out.strip():
+            return cmd, out.decode(errors="replace")
+    return "", ""
+
+
 def run_probe(car, plugins):
-    """Read-only cable-free self test: runs `diagbridge --probe` on the head unit. It opens the HU's own
-    diagnostic tunnel (the route used with nothing in OBD) and asks each ECU for an identifier. This talks
-    to the tunnel only - never to the HSFZ gateway - so the result is valid even though the ENET cable is
-    plugged in for SSH."""
+    """Read-only test of the cable-free link (the route used with nothing in OBD).
+    1. If an app has already started the link on this head unit, its own log says whether it came up: that is the
+       answer, and no second program is started beside the running one.
+    2. Otherwise the link program is started once with --probe. Files copied over SSH arrive without the right to be
+       run and this head unit has no chmod, so the test runs a temporary copy made on top of a copy of /bin/sh (which
+       keeps that file's rights) and removes it afterwards.
+    Until 2026-12-12 step 2 ran the file directly, always got "Permission denied" and reported that the link did not
+    come up, also on cars where every app read fine (GitHub issues 1 and 2)."""
     path = find_bridge(car, plugins)
     if not path:
-        die("no %s found under %s - install the cable-free build first" % (BRIDGE, plugins))
-    car.run("chmod 755 %s" % path)
+        die("no %s found under %s - install the apps first" % (BRIDGE, plugins))
+    cmd, log = read_bridge_log(car)
+    opens = [l for l in log.splitlines() if "tunnel open:" in l]
+    if opens:
+        print("\n--- the link's own log on the head unit ---\n$ %s\n%s" % (cmd, log[-3000:].rstrip()))
+        last = opens[-1].split("tunnel open:", 1)[1].strip()
+        if last.startswith("up"):
+            print("\n==> CABLE-FREE LINK IS UP on this car (an app opened it; this is the link's own record).")
+        else:
+            print("\n==> the link was started by an app and reported: %s - send me this output." % last)
+        return
     local = omap_path(plugins) + path[len(plugins):]
+    tmp = "/tmp/owlprobe"
     attempts = [
-        ("on the HMI node (hu-omap)", "on -f hu-omap sh -c '%s %s --probe'" % (BRIDGE_ENV, local)),
-        ("on the SSH node", "%s %s --probe" % (BRIDGE_ENV, path)),
+        ("on the HMI node (hu-omap)", "on -f hu-omap sh -c 'cp /bin/sh %s && cat %s > %s && %s %s --probe; rc=$?; rm -f %s; exit $rc'"
+                                      % (tmp, local, tmp, BRIDGE_ENV, tmp, tmp)),
+        ("on the SSH node", "cp /bin/sh %s && cat %s > %s && %s %s --probe; rc=$?; rm -f %s; exit $rc" % (tmp, path, tmp, BRIDGE_ENV, tmp, tmp)),
     ]
+    started = False
     for label, cmd in attempts:
         print("\n--- probe %s ---\n$ %s" % (label, cmd))
         rc, out, err = car.run(cmd, timeout=90)
@@ -328,9 +353,15 @@ def run_probe(car, plugins):
         print(text if text else "(no output)")
         print("exit code %d" % rc)
         if "tunnel: UP" in text:
-            print("\n==> CABLE-FREE TUNNEL IS UP on this car. 'OK' lines = ECUs readable with nothing in OBD.")
+            print("\n==> CABLE-FREE LINK IS UP on this car. 'OK' lines = units readable with nothing in OBD.")
             return
-    print("\n==> tunnel did not come up from either node - send me this output.")
+        if "tunnel:" in text:
+            started = True
+    if started:
+        print("\n==> the test program ran, but the link did not come up - send me this output.")
+    else:
+        print("\n==> NOT TESTED: the test program could not be started on the head unit. This says nothing about the link.\n"
+              "    Open one of the apps on the car for a few seconds, then run this test again: it then reads the link's own log.")
 
 
 def show_fs_log(car):

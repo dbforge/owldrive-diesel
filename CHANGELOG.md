@@ -6,6 +6,15 @@ their own (v1.xx). Newest first.
 **Tested on the car** means the development car (BMW G30, NBT Evo iDrive 6, MG1CS201) ran that build.
 Everything marked **not yet tested on the car** passed the host tests only, or the host tests and the HMI emulator.
 
+## v2.33 — 2026-12-12 · installer only
+
+- **The installer's cable-free link test reported "Permission denied" and "tunnel did not come up" on cars where
+  every app read fine** (issues #1 and #2). It tried to start a file that has no right to be run on the head unit.
+  The test now first reads the link's own log: if an app has opened the link, that record is the answer. Only
+  when there is no log does it start a temporary copy of the test program, and if even that cannot be started it
+  says "not tested" instead of claiming the link is down.
+- The apps are unchanged and still show v2.32.
+
 ## v2.32 — 2026-12-12 · not yet tested on the car
 
 - **Track Owl (menu page): the Change buttons on the Configure gauges page did nothing** (reported in issue #1).
