@@ -339,11 +339,11 @@ def run_probe(car, plugins):
             print("\n==> the link was started by an app and reported: %s - send me this output." % last)
         return
     local = omap_path(plugins) + path[len(plugins):]
-    tmp = "/tmp/owlprobe"
+    tmp = "/tmp/owlprobe.%08x" % int.from_bytes(os.urandom(4), "big")   # own name per run; removed first, so a file or link left under that name is never written through
     attempts = [
-        ("on the HMI node (hu-omap)", "on -f hu-omap sh -c 'cp /bin/sh %s && cat %s > %s && %s %s --probe; rc=$?; rm -f %s; exit $rc'"
-                                      % (tmp, local, tmp, BRIDGE_ENV, tmp, tmp)),
-        ("on the SSH node", "cp /bin/sh %s && cat %s > %s && %s %s --probe; rc=$?; rm -f %s; exit $rc" % (tmp, path, tmp, BRIDGE_ENV, tmp, tmp)),
+        ("on the HMI node (hu-omap)", "on -f hu-omap sh -c 'rm -f %s; cp /bin/sh %s && cat %s > %s && %s %s --probe; rc=$?; rm -f %s; exit $rc'"
+                                      % (tmp, tmp, local, tmp, BRIDGE_ENV, tmp, tmp)),
+        ("on the SSH node", "rm -f %s; cp /bin/sh %s && cat %s > %s && %s %s --probe; rc=$?; rm -f %s; exit $rc" % (tmp, tmp, path, tmp, BRIDGE_ENV, tmp, tmp)),
     ]
     started = False
     for label, cmd in attempts:
