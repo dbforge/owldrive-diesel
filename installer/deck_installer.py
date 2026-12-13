@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OwlDrive Installer (DDS Performance) - browser front end for car_install.py.
+"""OwlDrive Installer - browser front end for car_install.py.
 
 Starts a small web server on THIS computer only (127.0.0.1), opens the page in your browser and runs the same
 installer code as the command line tool. Nothing is sent anywhere except to the head unit over SSH.

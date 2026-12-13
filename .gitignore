@@ -8,3 +8,6 @@ build/docker/
 work/hu_libs/
 build/package/
 work/ID6_apps_prerelease/
+
+# local working notes
+CLAUDE.md

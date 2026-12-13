@@ -32,8 +32,8 @@ DIST = os.path.join(HERE, "dist")
 PINS = '"paramiko==2.8.1" "cryptography==41.0.2" six'
 SYSTEM = "windows" if os.name == "nt" else "macos" if sys.platform == "darwin" else "linux"
 
-README = """OwlDrive Installer - DDS Performance (ddsperf.com)
-==================================================
+README = """OwlDrive Installer
+==================
 Installs the OwlDrive apps on a BMW NBT Evo (iDrive 5 / 6) head unit over the ENET cable.
 What works where
   - Proven on: BMW G30 with NBT Evo (iDrive 6), Bosch MG1CS201 engine unit (B58 six-cylinder), ZF 8HP, xDrive.
@@ -99,7 +99,7 @@ NOTES = {
     "source": "  - macOS asks once for permission to find devices on your local network. Allow it.\n",
 }
 LAUNCHER = """#!/bin/sh
-# OwlDrive Installer - DDS Performance. Starts the installer from its Python source (macOS / Linux).
+# OwlDrive Installer. Starts the installer from its Python source (macOS / Linux).
 cd "$(dirname "$0")" || exit 1
 PY=python3
 command -v "$PY" >/dev/null 2>&1 || { echo "Python 3 is needed: https://www.python.org/downloads/"; printf "Press Enter to close. "; read _; exit 1; }
@@ -165,8 +165,6 @@ def build_program():
            "--add-data", os.path.join(CORE, "versions.json") + sep + ".",
            "--add-data", os.path.join(CORE, "framework_profiles.json") + sep + ".",
            "--hidden-import", "car_install"]
-    if SYSTEM == "windows" and os.path.isfile(os.path.join(HERE, "dds.ico")):
-        cmd += ["--icon", os.path.join(HERE, "dds.ico")]
     subprocess.run(cmd + [os.path.join(HERE, "deck_installer.py")], check=True)
     n = copy_apps(os.path.join(out, "apps"))
     write(os.path.join(out, "README.txt"), README % {"start": START[SYSTEM], "notes": NOTES[SYSTEM]})

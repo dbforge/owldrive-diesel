@@ -5,7 +5,7 @@
      the report lists only ECUs that have faults, ECU names marked with '#', one summary line on top.
      The .so paginates 6 report lines + a page header into model 50. -->
 <pluginApps>
-  <pluginApp applicationType="VehicleInformation" applicationWeight="211" text="Health Owl">
+  <pluginApp applicationType="VehicleInformation" applicationWeight="211" text="Fehlerspeicher">
     <entryButton id="1" action="10">
       <properties><property id="23" value="2" /></properties>
     </entryButton>
@@ -20,7 +20,7 @@
       <raDataModel id="50" modelType="Richtext" />   <!-- status / paginated scan report -->
     </models>
     <hmiStates>
-      <hmiState id="100" text="Health Owl">
+      <hmiState id="100" text="Fehlerspeicher">
         <components>
           <button id="201" text="Schnelltest" action="21">
             <properties>

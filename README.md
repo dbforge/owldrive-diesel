@@ -1,332 +1,104 @@
-<p align="center">
-  <a href="https://ddsperf.com">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-yellow.png">
-      <img src="docs/img/logo-black.png" alt="DDS Performance" width="340">
-    </picture>
-  </a>
-</p>
-
-<h1 align="center">OwlDrive</h1>
-
-<p align="center">
-  <b>Your iDrive screen as a diagnostic and driving-data tool.</b><br>
-  Apps for BMW NBT Evo (iDrive 6) and the Bosch MG1 engine control unit.<br>
-  They run on the head unit itself, with nothing plugged into the OBD port.
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/licence-MIT-ffc20e" alt="MIT licence">
-  <img src="https://img.shields.io/badge/head%20unit-NBT%20Evo%20%C2%B7%20iDrive%206-ffc20e" alt="NBT Evo, iDrive 6">
-  <img src="https://img.shields.io/badge/engine%20unit-Bosch%20MG1-ffc20e" alt="Bosch MG1">
-  <img src="https://img.shields.io/badge/proven%20on-one%20car%20so%20far-555555" alt="Proven on one car so far">
-</p>
-
-<p align="center">
-  <img src="docs/img/car-xdrive-driving.jpg" alt="xDrive Owl on the screen of a BMW G30 at 104 km/h: torque to both axles" width="100%">
-</p>
-
-<p align="center">
-  <a href="#whats-new">What's new</a> ·
-  <a href="#the-apps">The apps</a> ·
-  <a href="#which-cars">Which cars</a> ·
-  <a href="INSTALL.md">Installation guide</a> ·
-  <a href="#help-us-add-your-car">Help us add your car</a>
-</p>
-
-<p align="center">
-  <b><a href="https://github.com/mygse/dds-owldrive-mg1/releases/latest">Download the installer for Windows</a></b>
-  &nbsp;·&nbsp; <a href="INSTALL.md">Installation guide</a>
-</p>
-
-> **Inspired by [ID6 Apps](https://github.com/inotbarnacle/ID6_apps_prerelease) by inotbarnacle.**
-> That project showed that custom apps on the NBT Evo are possible at all, and OwlDrive builds on its work.
-> If you drive an F-series BMW, or a car without the MG1 engine unit, look there first: it is the working
-> alternative for those cars.
-
----
-
-## What's new
-
-| Version | In short | On the car |
-| --- | --- | --- |
-| **v2.34** | Track Owl (menu page): new look, moving instrument tapes instead of the eight tiles | not yet tested |
-| **v2.33** | Installer only: the cable-free link test no longer reports a failure on a working car | installer change |
-| **v2.32** | Fix: Track Owl (menu page), Configure gauges: the Change buttons did nothing | not yet tested |
-| **v2.31** | One boost reading in every app (Track Owl and Engine Owl now match Sport Owl) | not yet tested |
-| **v2.30** | Fix: a short silence of the car no longer blanks a whole live page | not yet tested |
-| **v2.29** | xDrive Owl: the rear-wheel drive switch no longer needs the ENET cable; switch page fix | not yet tested |
-| **v2.28** | Fix: Health Owl could miss the faults of every unit except the engine unit | tested |
-| **v2.27** | A short hiccup no longer blanks a value for 30 seconds | tested (Sport Owl) |
-| **v2.26** | Track Owl: engine oil temperature | tested |
-| **v2.25** | xDrive Owl: the rear-wheel drive switch works; Sport Owl bars 40 psi / 700 Nm / 600 hp | tested |
-| **v2.23** | Touch in the full-screen apps; Windows installer without Python | tested |
-| **v2.22** | One Tuning Owl for 3, 4, 6 and 8 cylinders (V8 from BMW's files only) | tested on a six-cylinder |
-| **v2.21** | Sport, Engine and Track Owl read several values per request | tested |
-| **v2.20** | Health Owl: Primary scan and Full scan | tested |
-| **v2.16 to v2.19** | Cable-free first, faster start, other MG1 engines recognised | tested |
-
-The full list is in [CHANGELOG.md](CHANGELOG.md). "Tested" means driven on the development car.
-
-## Why OwlDrive
-
-- **No cable, no dongle, no phone.** The apps read the car through the head unit's own internal diagnostic link.
-- **Made for the MG1.** Boost target against actual, rail pressure, timing, knock per cylinder.
-- **Reads only**, unless you press a button and confirm it (two apps can send a command).
-- **Open.** MIT licence; sources, tests and the installer are all here.
-
-## The apps
-
-Most apps come in two versions that can be installed side by side: **full screen**, with our own drawing, and
-**menu page**, in the standard iDrive look. All photos are from the development car, with nothing plugged into the
-OBD port.
-
-### Sport Owl
-
-Four bars and a g-meter: boost, oil temperature, torque and power, each with a mark at its highest value.
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/img/sport.png" alt="Sport Owl, full screen (drawn with sample values)"></td>
-    <td width="50%"><img src="docs/img/menu-sport.jpg" alt="Sport Owl, menu page, in the car"></td>
-  </tr>
-  <tr>
-    <td align="center">Full screen (drawn with sample values)</td>
-    <td align="center">Menu page (photo)</td>
-  </tr>
-</table>
-
-The bars start at 40 psi, 700 Nm and 600 hp and move to a larger scale when your car shows more.
-
-### Track Owl
-
-You choose what each gauge shows, from boost to engine oil temperature. The full-screen version has eight round
-gauges with peak marks. The menu page (from v2.34) shows an engine speed tape and seven moving value tapes that turn
-blue while a temperature is cold and red when a value is too high. Six colours in both.
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/img/car-track.jpg" alt="Track Owl, full screen, in the car"></td>
-    <td width="50%"><img src="docs/img/menu-track-tapes.png" alt="Track Owl, menu page, in the HMI emulator"></td>
-  </tr>
-  <tr>
-    <td align="center">Full screen</td>
-    <td align="center">Menu page (v2.34, picture from the HMI emulator)</td>
-  </tr>
-</table>
-
-### Tuning Owl
-
-What the engine unit wants, what it gets, and how far each value has moved in this drive. Knock and misfires per
-cylinder, for three, four, six and eight cylinders.
-
-<img src="docs/img/tuning.png" alt="Tuning Owl, full screen: target, actual and session range" width="100%">
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/img/menu-tuning.jpg" alt="Tuning Owl, menu page, in the car"></td>
-    <td width="50%"><img src="docs/img/menu-tuning-knock2.jpg" alt="Tuning Owl, menu page: knock and misfire per cylinder, in the car"></td>
-  </tr>
-  <tr>
-    <td align="center">Menu page: target, actual, lowest, highest</td>
-    <td align="center">Menu page: knock and misfires</td>
-  </tr>
-</table>
-
-<details>
-<summary>More full-screen pages: knock, probe, customise</summary>
-<br>
-<img src="docs/img/tuning-knock.png" alt="Tuning Owl: knock and misfire per cylinder" width="100%">
-<img src="docs/img/tuning-probe.png" alt="Tuning Owl: probe page, what the engine unit answers" width="100%">
-<img src="docs/img/tuning-customise.png" alt="Tuning Owl: customise the rows" width="100%">
-</details>
-
-### xDrive Owl
-
-Where the torque goes: Nm to the front and rear axle, the split in percent, speed, gear and ratio.
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/img/car-xdrive-driving.jpg" alt="xDrive Owl, full screen, at 104 km/h"></td>
-    <td width="50%"><img src="docs/img/menu-xdrive-live.jpg" alt="xDrive Owl, menu page, standing"></td>
-  </tr>
-  <tr>
-    <td align="center">Full screen, at 104 km/h</td>
-    <td align="center">Menu page, standing</td>
-  </tr>
-</table>
-
-A key switches to rear-wheel drive. It asks first, works only when the car stands in Park, lasts until the next
-ignition cycle. Up to v2.28 the switch needs the ENET cable; from v2.29 it goes through the cable-free link (not yet
-tested on the car).
-
-<details>
-<summary>More pages: the rear-wheel drive switch</summary>
-<br>
-<table>
-  <tr>
-    <td width="50%"><img src="docs/img/xdrive-confirm.png" alt="xDrive Owl: confirm rear-wheel drive"></td>
-    <td width="50%"><img src="docs/img/xdrive-rwd.png" alt="xDrive Owl: rear-wheel drive"></td>
-  </tr>
-  <tr>
-    <td align="center">It asks before it sends anything</td>
-    <td align="center">Rear-wheel drive</td>
-  </tr>
-</table>
-<img src="docs/img/menu-xdrive.jpg" alt="xDrive Owl, menu page: read the mode, request rear-wheel drive, restore all-wheel drive" width="60%">
-</details>
-
-### Engine Owl
-
-A rev ring with power and torque in the middle and six values of your choice beside it. Full screen only.
-
-<img src="docs/img/car-engine2.jpg" alt="Engine Owl in the car" width="100%">
-
-### Health Owl
-
-Reads the stored faults of the car's control units. **Primary scan** asks the twelve main units and is quick;
-**Full scan** asks every unit the car can have. Also as a menu page.
-
-<img src="docs/img/health.png" alt="Health Owl, full screen: fault scan (drawn with sample values)" width="100%">
-
-<details>
-<summary>More pages: vehicle info</summary>
-<br>
-<img src="docs/img/health-info.png" alt="Health Owl: vehicle info" width="100%">
-</details>
-
-> This picture is drawn with sample values. Fault descriptions are BMW's texts and are not part of this project,
-> so Health Owl shows the codes. If you have BMW's workshop software, `tools/gen_dtc_text.py` builds the description
-> files from your own installation.
-
-### Launch Owl and Exhaust Owl
-
-Menu page only. Launch Owl times 0-100 and 100-200 km/h and keeps your best run. Exhaust Owl sets the factory
-exhaust flap to automatic, open or closed.
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/img/menu-launch.jpg" alt="Launch Owl in the car"></td>
-    <td width="50%"><img src="docs/img/menu-exhaust.jpg" alt="Exhaust Owl in the car"></td>
-  </tr>
-  <tr>
-    <td align="center">Launch Owl</td>
-    <td align="center">Exhaust Owl</td>
-  </tr>
-</table>
-
-## Which cars
-
-**Proven on one car:** BMW G30, NBT Evo with iDrive 6, Bosch MG1CS201 (B58 six-cylinder), ZF 8HP automatic, xDrive.
-
-**In theory**, checked in BMW's software files and not on a car: every model below, with iDrive 5 or 6 and the wide
-1440x540 screen. Their MG1 engine units know all the requests our apps send.
-
-| Model | Code | Engines | Model names |
-|---|---|---|---|
-| 5 Series Sedan, Touring | G30, G31 | B48, B46, B58 | 520i, 528i, 530i, 530e, 535i, 540i |
-| 5 Series long wheelbase | G38 | B48, B58 | 520Li, 525Li, 530Li, 540Li |
-| 6 Series Gran Turismo | G32 | B48, B58 | 630i, 640i |
-| 7 Series | G11, G12 | B48, B58 | 730i, 730Li, 740i, 740Li, 740e |
-| X3 | G01 | B48, B46, B58 | X3 sDrive20i, xDrive20i, sDrive30i, xDrive30i, M40i |
-| X3 long wheelbase | G08 | B48 | X3 xDrive25i, xDrive28i, xDrive30i |
-| X4 | G02 | B48, B46, B58 | X4 xDrive20i, xDrive30i, M40i |
-| X3 M, X4 M | F97, F98 | S58 | X3 M, X4 M |
-
-On an engine unit that is not confirmed on a car, the apps say so on screen. The installer checks the head unit and
-the screen before it writes anything.
-
-<details>
-<summary>What this list does not promise, and which cars are not on it</summary>
-<br>
-
-- **Only cars with iDrive 5 or 6.** The same models built later with iDrive 7 have a different head unit.
-- **Only the wide screen.** The full-screen apps can scale to the 1280x480 screen, but nobody has seen them on one.
-  The older 800x480 and 960x480 screens are refused by the installer.
-- **The numbers on screen.** That the engine unit knows a request is checked; that every value is scaled the same
-  on every engine is not.
-- **Tuned engine software** can differ from BMW's files.
-- **xDrive Owl** needs xDrive and the 8-speed automatic. **Exhaust Owl** needs the factory exhaust flap.
-
-Not on the list:
-
-- **1, 2, 3 and 4 Series of the F generation** (F20 to F36): the engine unit matches in theory, the screen does not.
-  [ID6 Apps](https://github.com/inotbarnacle/ID6_apps_prerelease) is the project for these cars.
-- **Diesel engines** (B37, B47, B57): a different engine unit family.
-- **V8 engines** (S63, N63: F90 M5, M550i, 750i with iDrive 6): since v2.22 Tuning Owl recognises their engine units
-  and reads the second one for cylinders 5-8. Built from BMW's files only; no V8 car has run it yet.
-- **V12, front-wheel drive models and Mini:** not looked at.
-
-</details>
-
-<details>
-<summary>What exactly is proven on the development car</summary>
-<br>
-
-| What | State |
-|---|---|
-| Cable-free reading in every app | Proven |
-| Oil temperature and pressure, air mass, xDrive torque values while driving | Proven |
-| The installer | Proven |
-| Everything up to v2.28, including touch and the rear-wheel drive switch of xDrive Owl (with the ENET cable) | Proven |
-| v2.29 to v2.34: the rear-wheel drive switch without the ENET cable, live pages during a short silence, one boost reading, the new Track Owl menu page | Tested against simulated control units, not yet confirmed on the road |
-| Any other engine unit, a four-cylinder, a car without xDrive | Not tested on a car |
-
-Apps that can send a command to the car, only when you press their button and confirm: xDrive Owl and Exhaust Owl.
-Everything else only reads.
-
-</details>
-
-## Install
-
-**Windows:** download `OwlDriveInstaller-windows.zip` from the
-[latest release](https://github.com/mygse/dds-owldrive-mg1/releases/latest), unpack it and double-click
-`OwlDriveInstaller.exe`. Nothing else has to be installed.
-
-You need an ENET cable and SSH enabled on the head unit. The cable is for installing only.
-
-**The [installation guide](INSTALL.md)** has every step with pictures, Mac and Linux, and what to do when something
-goes wrong.
-
-<img src="docs/img/installer-overview.png" alt="OwlDrive Installer: check the car and see what is on the head unit" width="100%">
-
-The installer checks the car first, shows what is on the head unit, and changes nothing until you confirm.
-
-## Help us add your car
-
-If you have an MG1 car that is not the one above, you can help in two minutes:
-
-1. Install Tuning Owl.
-2. Open **DID probe** and press **Probe**.
-3. Photograph every page of the result and open an issue with the photos, your model and your engine.
-
-That list shows which requests your engine unit answers, and that is how further engine units get added.
-
-## Fault descriptions
-
-Health Owl shows fault codes. The descriptions are BMW's texts and are not part of this project. If you have BMW's
-workshop software, `tools/gen_dtc_text.py` builds the description files from your own installation.
-
-## For developers
-
-- **Sources:** `src/` holds the apps, the cable-free link and the data layers; `src/fullscreen/` the full-screen
-  renderer.
-- **Building:** the apps are built with the QNX 6.5 compiler against the head unit's own HMI framework libraries;
-  neither can be distributed here. `tools/build.sh` shows the exact compiler options. The built apps are in
-  `installer/apps/`.
-- **Tests:** `bash tests/run_all.sh` (Linux or WSL with gcc and python3) runs the data layers against simulated
-  control units. No car needed.
-
-## Licence and credits
-
-MIT, see `LICENSE`. Parts adapted from other projects keep their own notices, see `THIRD-PARTY-NOTICES.md`.
-
-The cable-free diagnostic link, the gateway helpers and the window handling of the full-screen renderer are adapted
-from the MIT-licensed ID6 Apps project by inotbarnacle.
-
----
-
-<p align="center">
-  Made by <a href="https://ddsperf.com">DDS Performance</a>.<br>
-  Not affiliated with or endorsed by BMW AG. Use at your own risk.
-</p>
+# OwlDrive Diesel
+
+Zusätzliche Seiten unter **Mein Fahrzeug** für BMW mit NBT-Evo-Headunit (iDrive 5/6), angepasst an Dieselmotoren
+(B57, B47): Live-Werte des Motors, xDrive-Verteilung, Fehlerspeicher und Beschleunigungsmessung. Alles auf Deutsch, mit
+deutschen Einheiten (bar, PS, °C, 1/min, Dezimalkomma) und im normalen iDrive-Look.
+
+> **Stand:** Am Rechner gebaut und gegen simulierte Steuergeräte getestet, **noch nicht im Auto**. Ziel- und
+> Entwicklungsfahrzeug: BMW G31 M550d (B57). Nutzung auf eigenes Risiko.
+
+## Die Apps
+
+| Name im iDrive | Ordner | Was sie zeigt |
+|---|---|---|
+| **Sportanzeigen Plus** | SportOwl | Ladedruck, Öltemperatur, Drehmoment und Leistung als Balken mit Spitzenwert, dazu ein g-Meter |
+| **Motorinstrumente** | TrackOwl | Drehzahlband und sieben frei wählbare Wertebänder (Ladedruck, Temperaturen, Öldruck, Raildruck …); blau bei kalt, rot bei zu hoch |
+| **xDrive-Status** | XDriveOwl | Momentverteilung auf Vorder- und Hinterachse in Nm und %, Tempo, Gang, Übersetzung |
+| **Fehlerspeicher** | HealthOwl | Liest die Fehlerspeicher der Steuergeräte, als Schnelltest (die wichtigsten) oder Volltest (alle) |
+| **Beschleunigungsmessung** | LaunchOwl | Misst 0–100 und 100–200 km/h und merkt sich die Bestzeit |
+| **Motordiagnose** | TuningOwl | Optional, nur für die einmalige **Steuergeräte-Abfrage**: zeigt, welche Werte das Motorsteuergerät liefert |
+
+Nur eine Funktion sendet einen Befehl ans Auto, und nur nach Tastendruck und Bestätigung: der Hinterradantrieb in
+xDrive-Status (nur im Stand in P, bis zum nächsten Zündungswechsel). Alles andere liest nur; Fehlerspeicher löscht
+keine Fehler.
+
+### Wie die Werte beim Diesel gelesen werden
+
+Das Original liest die Bosch-MG1-Steuergeräte der Benziner über BMW-eigene Kennungen. Ein Diesel-Steuergerät (DDE)
+verwendet dieselben Kennungen für andere Werte, deshalb werden sie an einen Diesel gar nicht erst gesendet. Stattdessen
+kommen die Werte über die genormten OBD-Abfragen (SAE J1979): Drehzahl, Ladedruck, Temperaturen, Raildruck, Drehmoment
+und daraus berechnete Leistung. Ob ein Diesel verbaut ist, meldet das Steuergerät selbst (Kraftstoffart, OBD 01 51).
+Was davon dein DDE wirklich liefert, zeigt die Steuergeräte-Abfrage in Motordiagnose.
+
+Im Quelltext liegen außerdem die Vollbild-Varianten, Engine Owl (nur MG1) und Exhaust Owl (Abgasklappe, auf dem Diesel
+gesperrt). Sie werden für den Diesel nicht gebaut und nicht installiert.
+
+## Welche Autos
+
+- **BMW mit NBT Evo (iDrive 5 oder 6) und breitem Bildschirm (1440×540)**, z. B. G30/G31, G11/G12, G01/G02.
+- **Diesel B57 und B47** über die OBD-Abfragen; Benziner mit MG1 (B48, B58) wie im Original.
+- xDrive-Status braucht xDrive und die 8-Gang-Automatik.
+- Nicht passend: Fahrzeuge mit iDrive 7, schmale Bildschirme (800×480, 960×480).
+
+Der Installer prüft Firmware, Framework-Bibliotheken und Bildschirm, bevor er etwas schreibt, und bricht bei einer
+unbekannten Headunit ab.
+
+## Bauen und installieren
+
+Voraussetzungen: Docker, Python 3, ein ENET-Kabel und SSH auf der Headunit (z. B. mit dem
+[Bavarian SSH Client](https://ssh.bavarian-aa.uk/); die Freigabe verfällt bei jedem Neustart der Headunit).
+
+Einmalig den QNX-Compiler als Docker-Image bauen (ca. 30 Minuten):
+
+```sh
+git clone https://github.com/luka-dev/qnx65-armv7-toolchain
+cd qnx65-armv7-toolchain && ./host-scripts/qnx-run.sh build 4.9
+```
+
+Dann im Projektordner, mit angeschlossenem Auto:
+
+```sh
+bash tools/owl_deploy.sh setup        # einmalig: Python-Umgebung für den SSH-Installer
+bash tools/owl_deploy.sh fetch-libs   # BMWs Framework-Bibliotheken von der eigenen Headunit lesen (ändert nichts)
+bash tools/owl_deploy.sh build        # Apps kompilieren
+bash tools/owl_deploy.sh package      # App-Ordner unter build/package zusammenstellen
+bash tools/owl_deploy.sh check        # Sicherheitsprüfung und Vorschau, schreibt nichts
+bash tools/owl_deploy.sh install      # installieren
+```
+
+Danach iDrive neu starten: Lautstärkeknopf halten, bis der Bildschirm dunkel wird. Die Apps stehen unter
+**Mein Fahrzeug**; das Kabel kann ab, die Apps lesen ohne es.
+
+- Motordiagnose dazu: `bash tools/owl_deploy.sh install --apps TuningOwl`
+- Eine App entfernen: `installer/.venv/bin/python installer/car_install.py --remove SportOwl`
+- Andere Headunit-Adresse: `--head 169.254.x.x`; mehrere 169.254-Adapter am Rechner: `--bind <eigene 169.254-Adresse>`
+
+Die BMW-Bibliotheken aus `fetch-libs` landen in `work/hu_libs/` und dürfen nicht weitergegeben werden; der Ordner ist
+von Git ausgeschlossen. Mehr Details und Fehlerbehebung: [INSTALL.md](INSTALL.md).
+
+## Fehlertexte
+
+Fehlerspeicher zeigt die Fehlercodes. Die Beschreibungstexte gehören BMW und sind nicht Teil des Projekts. Wer BMWs
+Werkstattsoftware hat, erzeugt sie mit `tools/gen_dtc_text.py` aus der eigenen Installation; die Sprache der Texte
+richtet sich nach dieser Installation.
+
+## Für Entwickler
+
+- `src/`: Apps, Diagnose-Verbindung (HSFZ/UDS) und Datenschichten; `src/units_de.h` rechnet für die Anzeige in
+  deutsche Einheiten um. `src/fullscreen/`: Vollbild-Renderer.
+- `apps/<App>/`: Seitenlayout (XML), Manifest und Bilder. Bilder mit Text erzeugen die Skripte `tools/de_images_*.py`
+  (brauchen Pillow und die Schrift Noto Sans, `--fonts DIR`).
+- `tools/build_docker.sh`: ARM-Build im Docker-Image; `tools/owl_deploy.sh`: Bauen, Packen, Installieren.
+- Tests: `bash tests/run_all.sh` prüft die Datenschichten gegen simulierte Steuergeräte, auch die Diesel-Erkennung
+  (`tests/test_diesel_host.sh`). Kein Auto nötig.
+
+## Lizenz und Herkunft
+
+MIT, siehe `LICENSE`. Dieses Projekt ist eine angepasste Fassung von
+[mygse/dds-owldrive-mg1](https://github.com/mygse/dds-owldrive-mg1); dessen Copyright-Hinweis steht, wie die
+MIT-Lizenz es verlangt, unverändert in `LICENSE`. Übernommene Teile anderer Projekte behalten ihre Hinweise, siehe
+`THIRD-PARTY-NOTICES.md` (u. a. die Diagnose-Verbindung aus dem MIT-lizenzierten
+[ID6 Apps](https://github.com/inotbarnacle/ID6_apps_prerelease) von inotbarnacle). Der Compiler stammt aus
+[luka-dev/qnx65-armv7-toolchain](https://github.com/luka-dev/qnx65-armv7-toolchain).
+
+Kein Produkt der BMW AG und nicht von ihr unterstützt. Nutzung auf eigenes Risiko.

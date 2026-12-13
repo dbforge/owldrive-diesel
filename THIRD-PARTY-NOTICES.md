@@ -1,6 +1,6 @@
 # Third-party notices
 
-OwlDrive (DDS Performance) contains or is derived from the following work by others.
+This project contains or is derived from the following work by others.
 
 ## ID6 Apps (inotbarnacle/ID6_apps_prerelease) - MIT licence
 

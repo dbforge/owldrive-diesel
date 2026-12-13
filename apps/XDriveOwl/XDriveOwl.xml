@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <pluginApps>
-  <pluginApp applicationType="VehicleInformation" applicationWeight="216" text="xDrive Owl">
+  <pluginApp applicationType="VehicleInformation" applicationWeight="216" text="xDrive-Status">
     <entryButton id="1" action="10">
       <properties>
         <property id="23" value="2" />
@@ -31,7 +31,7 @@
       <raDataModel id="89" modelType="Richtext" /> <!-- rear axle Nm (calculated) -->
     </models>
     <hmiStates>
-      <hmiState id="100" text="xDrive Owl">
+      <hmiState id="100" text="xDrive-Status">
         <components>
           <button id="200" text="Verteilergetriebe lesen" action="21" />
           <button id="201" text="Hinterradantrieb anfordern" action="11" />

@@ -6,6 +6,14 @@ their own (v1.xx). Newest first.
 **Tested on the car** means the development car (BMW G30, NBT Evo iDrive 6, MG1CS201) ran that build.
 Everything marked **not yet tested on the car** passed the host tests only, or the host tests and the HMI emulator.
 
+## Unreleased — OEM-Namen, Diesel-Auswahl · not yet tested on the car
+
+- Sichtbare Namen im BMW-Stil: Sportanzeigen Plus (Sport Owl), Motorinstrumente (Track Owl), xDrive-Status, Fehlerspeicher
+  (Health Owl), Beschleunigungsmessung (Launch Owl), Motordiagnose (Tuning Owl). Ordner, Dateien und Plugin-Kennungen
+  bleiben, damit Einstellungen und Menüplätze erhalten bleiben.
+- `tools/owl_deploy.sh` baut und installiert nur noch die Menü-Seiten, die auf dem Diesel funktionieren; Motordiagnose
+  wird mitgebaut und nur auf Wunsch installiert. Vollbild, Engine und Exhaust Owl bleiben im Quelltext.
+
 ## Unreleased — Deutsch · not yet tested on the car
 
 - **Alle Apps auf Deutsch**, Menü-Seiten und Vollbild: Texte, Menüs, Bestätigungsdialoge und Bilder mit Text.

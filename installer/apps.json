@@ -2,19 +2,19 @@
  "apps": [
   {
    "id": "HealthOwl",
-   "title": "Health Owl",
+   "title": "Fehlerspeicher",
    "line": "pilot",
    "desc": "Fault-code scan of all control units."
   },
   {
    "id": "TuningOwl",
-   "title": "Tuning Owl",
+   "title": "Motordiagnose",
    "line": "pilot",
    "desc": "Live engine values with target, actual, minimum and maximum."
   },
   {
    "id": "XDriveOwl",
-   "title": "xDrive Owl",
+   "title": "xDrive-Status",
    "line": "pilot",
    "desc": "Live torque split picture, plus the RWD / AWD switch.",
    "sends": true,
@@ -22,13 +22,13 @@
   },
   {
    "id": "SportOwl",
-   "title": "Sport Owl",
+   "title": "Sportanzeigen Plus",
    "line": "pilot",
    "desc": "Sport display: boost, torque, g-meter."
   },
   {
    "id": "TrackOwl",
-   "title": "Track Owl",
+   "title": "Motorinstrumente",
    "line": "pilot",
    "desc": "Eight round gauges you choose yourself."
   },
@@ -41,7 +41,7 @@
   },
   {
    "id": "LaunchOwl",
-   "title": "Launch Owl",
+   "title": "Beschleunigungsmessung",
    "line": "pilot",
    "desc": "0-100 and 100-200 km/h timer."
   },
