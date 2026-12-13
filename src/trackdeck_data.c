@@ -113,6 +113,11 @@ int trackdeck_poll_run(const char *host, unsigned port, track_frame *frame,
     /* diesel (hsfz_engine_diesel): no timing or fuel trims on a diesel; oil temperature 01 5C instead of DME 22 5822 */
     static const unsigned char dpids[] = {0x05,0x0F,0x33,0x34,0x23,0x04,0x11,0x10,0x5C};
     static const unsigned char dplen[] = {1,1,1,4,2,1,1,2,1};
+    /* B57 DDE (hsfz_dde_known), car 2026-12-13: 01 34, 01 23 and 01 5C are refused (one refused PID made every grouped
+     * request fail), so only PIDs it answers rotate; lambda comes from its own value, rail pressure from 01 6D (below),
+     * oil temperature from the car's data service (HMI). */
+    static const unsigned char bpids[] = {0x05,0x0F,0x33,0x04,0x11,0x10};
+    static const unsigned char bplen[] = {1,1,1,1,1,2};
     static int group_off;          /* the unit refused several PIDs in one request: single requests from then on */
     unsigned rounds = 0; int grp_fail = 0;
     track_frame L; unsigned last_ok[TD_N]; uint64_t last_ms[TD_N];
@@ -143,9 +148,9 @@ int trackdeck_poll_run(const char *host, unsigned port, track_frame *frame,
           while (hsfz_run_ok()) {
             uint64_t now = hsfz_mono_ms();
             unsigned char b[40];   /* >=22 so the DME 0x4150 trans-temp fallback can capture offset 20-21 */
-            int sp_valid = 0, got = 0, sp = L.speed_kph, diesel = hsfz_engine_diesel();
-            const unsigned char *pids = diesel ? dpids : opids, *plen = diesel ? dplen : oplen;
-            unsigned np = diesel ? sizeof dpids : nop;
+            int sp_valid = 0, got = 0, sp = L.speed_kph, diesel = hsfz_engine_diesel(), b57 = diesel && hsfz_dde_known();
+            const unsigned char *pids = b57 ? bpids : diesel ? dpids : opids, *plen = b57 ? bplen : diesel ? dplen : oplen;
+            unsigned np = b57 ? sizeof bpids : diesel ? sizeof dpids : nop;
 
             /* user min/max reset: counter changed since we last looked => clear peaks + per-gauge history */
             if (reset && *reset != last_reset) {
@@ -189,9 +194,22 @@ int trackdeck_poll_run(const char *host, unsigned port, track_frame *frame,
                   if (hpa >= 0) { got = 1; if (decode_boost(hpa, &L) >= 0) { last_ms[TD_BOOST] = now; mm_update(&L.mm[TD_BOOST], L.boost_cpsi); } }
                   did = 0; }
               if (diesel && did != 0xd9d0) did = 0;               /* diesel: a DDE uses MG1 identifiers for other values; only
-                                                                     the gearbox (EGS) is asked, oil temp comes from OBD 01 5C */
+                                                                     the gearbox (EGS) is asked */
               int dl = did ? hsfz_read_did(fd, did == 0xd9d0 ? EGS : DME, did, b, sizeof b) : 0;
               if (dl > 0) { got = 1; int idx = decode_gauge(did, b, dl, &L); if (idx >= 0) { last_ms[idx] = now; mm_update(&L.mm[idx], td_val(&L, idx)); } } }
+
+            /* B57 DDE: lambda from 22 4AF4 every tick, rail pressure from 01 6D (actual A, 10 kPa) every other tick */
+            if (b57) {
+                int tq = 0, lam = 0;
+                if (hsfz_dde_read(fd, &tq, &lam) & 2u) {
+                    got = 1; L.afr_x100 = lam * 147 / 100;          /* lambda x1000 -> AFR x100 (lambda * 14.7) */
+                    last_ms[TD_AFR] = now; mm_update(&L.mm[TD_AFR], td_val(&L, TD_AFR));
+                }
+                if ((rounds & 1u) && hsfz_read_obd(fd, DME, 0x6D, b, 11) >= 5 && (b[0] & 2u)) {
+                    got = 1; L.rail_cbar = (int)(((unsigned)b[3] << 8) | b[4]) * 10;
+                    last_ms[TD_RAIL] = now; mm_update(&L.mm[TD_RAIL], td_val(&L, TD_RAIL));
+                }
+            }
 
             /* DME trans-temp fallback: probe one fbdid per tick ONLY while EGS 0xD9D0 trans temp is stale.
                Fills TD_TRANS so the tile survives over-MOST / no-EGS. EGS stays primary (never overridden while fresh). */

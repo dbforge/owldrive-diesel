@@ -82,6 +82,10 @@ int hsfz_engine_diesel(void);
 /* Charge pressure, absolute hPa, from standard OBD: 01 70 boost sensor A, else 01 87 intake manifold sensor A
  * (both 1/32 kPa), else 01 0B (1 kPa, ends at 255 kPa). -1 = none of them answered. */
 int hsfz_read_charge_hpa(int fd, unsigned ecu);
+/* B57 DDE manufacturer values (only on the DDE identified as 0F 1F E8; 0 elsewhere). Bit 0: *torque_Nm (engine torque,
+ * Nm), bit 1: *lambda_x1000 (lambda x 1000, 16000 = overrun / no combustion). Read-only (service 22). */
+unsigned hsfz_dde_read(int fd, int *torque_Nm, int *lambda_x1000);
+int hsfz_dde_known(void);   /* 1 = the engine unit is that B57 DDE (its manufacturer values above are known) */
 
 /* Several values in ONE request: service 22 with up to 7 identifiers, or (obd != 0) service 01 with up to 6 PIDs.
  * The first item must be one the unit knows (its identifier is the reply prefix). The reply is walked value by value;

@@ -94,10 +94,10 @@ class SportOwlFS : public bmw::PluginApp {
         char b[96];
         if (!f.connected) { text(0u, "Gateway: verbinde ..."); text(1u, ""); text(2u, ""); return; }
         { char v[16]; de_fixed(v, sizeof v, cbar, 2);
-          snprintf(b, sizeof b, "Ladedruck %s bar    \326l %d \260C", v, f.oilt_C); text(0u, b); }
+          snprintf(b, sizeof b, "Ladedruck %s bar    %s %d %sC", v, "\326l", f.oilt_C, "\260"); text(0u, b); }
         snprintf(b, sizeof b, "Drehmoment %d Nm    Leistung %d PS", f.torque_Nm, ps); text(1u, b);
         { char v[16], pk[16]; de_fixed(v, sizeof v, f.long_mg / 10, 2); de_fixed(pk, sizeof pk, f.g_peak_mg / 10, 2);
-          snprintf(b, sizeof b, "L\344ngs %s g    Max %s g", v, pk); text(2u, b); }
+          snprintf(b, sizeof b, "%s %s g    Max %s g", "L\344ngs", v, pk); text(2u, b); }
     }
 
     void loadScales() {

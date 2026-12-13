@@ -38,6 +38,7 @@ static void tr_fill(unsigned idx, const tuning_frame *f, tr_row *r) {
     int v = (int)f->valid;
     int f4000 = (v & (1 << TS_4000)) != 0, ff02c = (v & (1 << TS_F02C)) != 0;
     int ff075 = (v & (1 << TS_F075)) != 0, oil_ok = ff02c || ff075;
+    int frpm = f4000 || (v & (1 << TS_DOBD)) != 0;   /* rpm, intake air, coolant: MG1 block 0x4000 or diesel OBD */
     r->show = 1; r->hasT = 0; r->tgtOk = 0; r->tgt = 0; r->actOk = 0; r->act = 0;
     r->seen = 0; r->lo = 0; r->hi = 0; r->scale = 1;
     switch (idx) {
@@ -46,7 +47,7 @@ static void tr_fill(unsigned idx, const tuning_frame *f, tr_row *r) {
         r->actOk = (v & (1 << TS_4205)) != 0;              r->act = (f->boost_act_hpa - baro) * 29 / 200;
         r->seen = f->mm[MM_BOOST].seen; r->lo = (f->mm[MM_BOOST].lo - baro) * 29 / 200;
         r->hi = (f->mm[MM_BOOST].hi - baro) * 29 / 200; r->scale = 10; break; }
-    case TR_IAT:    r->actOk = f4000; r->act = f->iat_dC; tr_mm(r, &f->mm[MM_IAT]); r->scale = 10; break;
+    case TR_IAT:    r->actOk = frpm; r->act = f->iat_dC; tr_mm(r, &f->mm[MM_IAT]); r->scale = 10; break;
     case TR_AFR:    r->hasT = 1; r->tgtOk = (v & (1 << TS_4704)) != 0; r->tgt = f->afr_tgt_x100;
                     r->actOk = (v & (1 << TS_5640)) != 0; r->act = f->afr_act_x100;
                     tr_mm(r, &f->mm[MM_AFR]); r->scale = 100; break;
@@ -61,12 +62,12 @@ static void tr_fill(unsigned idx, const tuning_frame *f, tr_row *r) {
     case TR_TORQUE: r->hasT = 1; r->tgtOk = f4000; r->tgt = f->torque_tgt_dNm;
                     r->actOk = (v & (1 << TS_5717)) != 0; r->act = f->torque_act_dNm;
                     tr_mm(r, &f->mm[MM_TORQUE]); r->scale = 10; break;
-    case TR_RPM:    r->actOk = f4000; r->act = (int)f->rpm; tr_mm(r, &f->mm[MM_RPM]); break;
+    case TR_RPM:    r->actOk = frpm; r->act = (int)f->rpm; tr_mm(r, &f->mm[MM_RPM]); break;
     case TR_HP:     r->hasT = 1; r->tgtOk = f4000; r->tgt = f->hp_tgt;
-                    r->actOk = ((v & (1 << TS_5717)) != 0) && f4000; r->act = f->hp_act;
+                    r->actOk = ((v & (1 << TS_5717)) != 0) && frpm; r->act = f->hp_act;
                     tr_mm(r, &f->mm[MM_HP]); break;
     case TR_COOL:   r->hasT = 1; r->tgtOk = (v & (1 << TS_4310)) != 0; r->tgt = f->cool_tgt_dC;
-                    r->actOk = f4000; r->act = f->cool_act_dC; tr_mm(r, &f->mm[MM_COOL]); r->scale = 10; break;
+                    r->actOk = frpm; r->act = f->cool_act_dC; tr_mm(r, &f->mm[MM_COOL]); r->scale = 10; break;
     case TR_OILP:   r->hasT = 1; r->tgtOk = ff02c; r->tgt = f->oilp_tgt_cbar;
                     r->actOk = oil_ok; r->act = f->oilp_act_cbar; tr_mm(r, &f->mm[MM_OILP]); r->scale = 100; break;
     case TR_OILT:   r->actOk = oil_ok; r->act = f->oilt_C; tr_mm(r, &f->mm[MM_OILT]); break;

@@ -113,8 +113,12 @@ int xdrive_live_run(const char *host, unsigned port, xdrive_frame *frame, volati
               if (n >= 4) { int g = r[3]; if (g >= 1 && g <= 8) { gear = g; valid |= 16u; } } }
 
             /* engine torque delivered: DME 22 5717, s16 deci-Nm (same DID TuningOwl uses) -> for the split estimate.
-             * Diesel: OBD 01 62 actual torque in % of the reference torque 01 63 (read once per connection). */
-            if (hsfz_engine_diesel()) {
+             * Diesel: OBD 01 62 actual torque in % of the reference torque 01 63 (read once per connection).
+             * B57 DDE (refuses 01 62 / 63, car 2026-12-13): its own torque value 22 4FBC (hsfz_dde_read). */
+            if (hsfz_dde_known()) {
+              int tq = 0, lam = 0;
+              if (hsfz_dde_read(fd, &tq, &lam) & 1u) { eng = tq; valid |= 32u; } }
+            else if (hsfz_engine_diesel()) {
               const unsigned char q[] = {0x01,0x62}, a[] = {0x41,0x62}, qr[] = {0x01,0x63}, ar[] = {0x41,0x63};
               int n;
               if (!ref_nm && rd(fd, DME, qr, 2, ar, 2, r, sizeof r) >= 4) ref_nm = (int)((unsigned)r[2] << 8 | r[3]);

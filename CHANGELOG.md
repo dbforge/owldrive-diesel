@@ -6,6 +6,17 @@ their own (v1.xx). Newest first.
 **Tested on the car** means the development car (BMW G30, NBT Evo iDrive 6, MG1CS201) ran that build.
 Everything marked **not yet tested on the car** passed the host tests only, or the host tests and the HMI emulator.
 
+## Unreleased — B57 im Auto · tested on the car (G31 M550d, NBT Evo, Y22292I)
+
+- **B57-DDE erkannt** an ihrer Kennung F150 `0F 1F E8` (sie lehnt OBD 01 51 ab); vorher falscher Ladedruck 1,62 bar.
+- **Drehmoment** aus 22 4FBC ((Rohwert − 32768) / 16 Nm), **Lambda** aus 22 4AF4, **Raildruck** aus 01 6D, gefunden per
+  Probefahrt-Aufzeichnung und Abgleich mit der Prüfstandskurve. Gilt nur für diese DDE; andere bleiben bei OBD.
+- **Öltemperatur** aus dem Fahrzeugdatendienst der Headunit (Sportanzeigen Plus, Motorinstrumente, Motordiagnose).
+- **Motordiagnose** mit eigenem Diesel-Modus statt der MG1-Kennungen; xDrive-Status bekommt das Motormoment.
+- **Umlaute:** Latin-1 bestätigt; keine Nicht-ASCII-Zeichen mehr in printf-Formatvorlagen (snprintf der Headunit bricht
+  dort ab). Neuer Test `tests/test_printf_latin1_host.sh`.
+- Sportanzeigen Plus: Drehmomentskala bis 1000 Nm, „Drehmom.“, „Max. löschen“, „Öltemperatur“ ausgeschrieben.
+
 ## Unreleased — OEM-Namen, Diesel-Auswahl · not yet tested on the car
 
 - Sichtbare Namen im BMW-Stil: Sportanzeigen Plus (Sport Owl), Motorinstrumente (Track Owl), xDrive-Status, Fehlerspeicher

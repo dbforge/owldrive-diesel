@@ -98,6 +98,36 @@ static int fast_multi(int fd, unsigned first, unsigned cnt, tuning_frame *L, uin
     return 1;
 }
 
+/* Diesel (B57 DDE), car 2026-12-13: the MG1 identifiers mean other things there (22 4205 gave a fixed 1.62 bar,
+ * 22 4436 an oil pressure of -1.01 bar). Instead: standard OBD (rpm, intake air, coolant, ambient pressure, boost via
+ * hsfz_read_charge_hpa, rail 01 6D) and the DDE's own torque and lambda (hsfz_dde_read, found in a drive log). No oil
+ * temperature or pressure, timing, knock or misfire values: the page shows "--" there (oil temperature from the car's
+ * data service). Every value is marked fresh in the slot the page already checks for it. */
+static int diesel_round(int fd, tuning_frame *L, uint64_t *last_ms, uint64_t now, int *rpm_fresh, int *tqa_fresh) {
+    static const hsfz_item it[4] = { {0x0C, 2}, {0x0F, 1}, {0x05, 1}, {0x33, 1} };
+    static int group_off;            /* the unit refused the PIDs in one request: single requests from then on */
+    unsigned char v[16], b[16]; unsigned m = 0, refused = 0, k; int any = 0, n, tq = 0, lam = 0;
+    if (!group_off) { m = hsfz_read_group(fd, DME, 1, it, 4, v, &refused); if (refused) { group_off = 1; m = 0; } }
+    if (group_off)
+        for (k = 0; k < 4u; ++k)
+            if (hsfz_read_obd(fd, DME, it[k].id, b, it[k].len) >= (int)it[k].len) { memcpy(v + 4 * k, b, it[k].len); m |= 1u << k; }
+    if (m & 1u) { L->rpm = u16(v, 0) >> 2; L->rpm_obd = L->rpm; mm_update(&L->mm[MM_RPM], (int)L->rpm); *rpm_fresh = 1; }
+    if (m & 2u) { L->iat_dC = ((int)v[4] - 40) * 10; mm_update(&L->mm[MM_IAT], L->iat_dC); }
+    if (m & 4u) { L->cool_act_dC = ((int)v[8] - 40) * 10; mm_update(&L->mm[MM_COOL], L->cool_act_dC); }
+    if (m & 8u) { L->baro_hpa = (int)v[12] * 10; last_ms[TS_BARO] = now; }
+    if ((m & 7u) == 7u) last_ms[TS_DOBD] = now;
+    if (m) any = 1;
+    n = hsfz_read_charge_hpa(fd, DME);
+    if (n >= 0) { L->boost_act_hpa = n; mm_update(&L->mm[MM_BOOST], n); last_ms[TS_4205] = now; any = 1; }
+    k = hsfz_dde_read(fd, &tq, &lam);
+    if (k & 1u) { L->torque_act_dNm = tq * 10; mm_update(&L->mm[MM_TORQUE], L->torque_act_dNm); last_ms[TS_5717] = now; *tqa_fresh = 1; any = 1; }
+    if (k & 2u) { L->afr_act_x100 = lam * 147 / 100; mm_update(&L->mm[MM_AFR], L->afr_act_x100); last_ms[TS_5640] = now; any = 1; }
+    n = hsfz_read_obd(fd, DME, 0x6D, b, 11);         /* fuel rail: support bits, commanded A, actual A (10 kPa = 1 deci-bar) */
+    if (n >= 5 && (b[0] & 2u)) { L->rail_act_dbar = (int)u16(b, 3); mm_update(&L->mm[MM_RAIL], L->rail_act_dbar); last_ms[TS_5658] = now; any = 1; }
+    if (n >= 3 && (b[0] & 1u)) { L->rail_tgt_dbar = (int)u16(b, 1); last_ms[TS_56C1] = now; }
+    return any;
+}
+
 int tuning_poll_run(const char *host, unsigned port, tuning_frame *frame,
                     volatile sig_atomic_t *running, volatile sig_atomic_t *reset) {
     unsigned round = 0, rate_n = 0, slow_i = 0; uint64_t rate_t0 = 0;
@@ -140,6 +170,8 @@ int tuning_poll_run(const char *host, unsigned port, tuning_frame *frame,
             ++rate_n; L.speed = sp; L.multi = sp >= 3 ? multi_n : 0;
             mis_rot = mis_rot + 1u >= (v8 ? 4u : 3u) ? 0u : mis_rot + 1u;
 
+            if (hsfz_engine_diesel()) any = diesel_round(fd, &L, last_ms, now, &rpm_fresh, &tqa_fresh);
+            else {           /* MG1 */
             /* ---- 0x4000 omnibus: rpm, IAT, coolant(act), timing(act), torque(tgt), batt, knock x6 ---- */
             n = hsfz_read_did(fd, DME, 0x4000, b, sizeof b);
             if (n >= 27) {
@@ -224,6 +256,7 @@ int tuning_poll_run(const char *host, unsigned port, tuning_frame *frame,
             if (n >= 1) { L.baro_hpa = (int)b[0] * 10; last_ms[TS_BARO] = now; any = 1; }
             n = SLOW(3) ? hsfz_read_obd(fd, DME, 0x0C, b, 2) : -1;
             if (n >= 2) { L.rpm_obd = u16(b, 0) >> 2; last_ms[TS_RPMOBD] = now; any = 1; }
+            }                /* MG1 */
 
             /* horsepower (crank, est): Nm*rpm/7121 == deci-Nm*rpm/71210 */
             if (rpm_fresh && L.rpm > 0) {

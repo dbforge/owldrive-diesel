@@ -21,10 +21,12 @@ def frange(hi, step):
 SCALES = {   # id: (tick labels, unit)
     62322: (bar(2.0, 0.5, 1), "bar"), 62300: (bar(2.5, 0.5, 1), "bar"), 62323: (bar(3.0, 0.5, 1), "bar"),
     62301: (["50", "75", "100", "125", "150"], "\u00b0C"),
-    62334: (bar(700, 100, 0), "Nm"), 62302: (bar(800, 200, 0), "Nm"), 62332: (bar(1000, 250, 0), "Nm"),
-    62333: (bar(1200, 300, 0), "Nm"), 62335: (bar(1400, 350, 0), "Nm"),
-    62342: (bar(600, 200, 0), "PS"), 62303: (bar(800, 200, 0), "PS"), 62343: (bar(1000, 250, 0), "PS"),
-    62344: (bar(1200, 300, 0), "PS"), 62345: (bar(1400, 350, 0), "PS"),
+    # Right column (torque, power; x 880): no unit after the scale. It ran past the right edge of the screen on the
+    # car (2026-12-13), and the value above the bar already says Nm / PS. 1000 Nm in 200s: the diesel's own size.
+    62334: (bar(700, 100, 0), None), 62302: (bar(800, 200, 0), None), 62332: (bar(1000, 200, 0), None),
+    62333: (bar(1200, 300, 0), None), 62335: (bar(1400, 350, 0), None),
+    62342: (bar(600, 200, 0), None), 62303: (bar(800, 200, 0), None), 62343: (bar(1000, 250, 0), None),
+    62344: (bar(1200, 300, 0), None), 62345: (bar(1400, 350, 0), None),
 }
 DROP = (59990, 62320, 62321, 62330, 62331, 62340, 62341)   # DDS logo; psi/hp scales nothing shows
 
@@ -47,8 +49,10 @@ def scale(template, labels, unit):
         w = d.textlength(t, font=f)
         left = max(4, x + 1 - w / 2.0)
         d.text((left, TEXT_Y), t, font=f, fill=INK); right = left + w
-    d.text((max(330, right + 8), TEXT_Y), unit, font=font(21), fill=INK)
+    if unit:
+        d.text((max(330, right + 8), TEXT_Y), unit, font=font(21), fill=INK)
     return im
+
 
 def comma(im):
     """g circle: '0.9 g' / '0.6 g' -> '0,9 g' / '0,6 g' (tail under the 2x2 dot at x 215..216)."""

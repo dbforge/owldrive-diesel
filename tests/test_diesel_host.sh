@@ -17,12 +17,15 @@ LOG="$A/tests/out/_diesel_host.txt"
   r3=$?
   gcc -O2 -std=gnu11 -Wall -I "$A/src" \
     "$A/src/hsfz_core.c" "$A/src/exhaust_flap.c" "$A/src/exhaust_test_main.c" -o "$OUT/exhaust-test-diesel"
-  echo "gcc rc=$((r1 | r2 | r3 | $?))"
+  r4=$?
+  gcc -O2 -std=gnu11 -Wall -pthread -I "$A/src" \
+    "$A/src/hsfz_core.c" "$A/src/tuning_data.c" "$A/src/tuning_test_main.c" -o "$OUT/tuning-test-diesel"
+  echo "gcc rc=$((r1 | r2 | r3 | r4 | $?))"
   if [ -x "$OUT/sport-test-diesel" ] && [ -x "$OUT/trackdeck-test-diesel" ] && [ -x "$OUT/xdrive-live-test-diesel" ] \
-     && [ -x "$OUT/exhaust-test-diesel" ]; then
+     && [ -x "$OUT/exhaust-test-diesel" ] && [ -x "$OUT/tuning-test-diesel" ]; then
     echo "=== run mock gateway + pollers ==="
     python3 "$A/tests/mock/test_diesel_gateway.py" "$OUT/sport-test-diesel" "$OUT/trackdeck-test-diesel" \
-      "$OUT/xdrive-live-test-diesel" "$OUT/exhaust-test-diesel"
+      "$OUT/xdrive-live-test-diesel" "$OUT/exhaust-test-diesel" "$OUT/tuning-test-diesel"
     echo "test rc=$?"
   fi
 } > "$LOG" 2>&1

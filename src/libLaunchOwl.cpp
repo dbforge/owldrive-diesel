@@ -106,7 +106,7 @@ class LaunchOwl : public bmw::PluginApp {
                     else               snprintf(b, sizeof b, "BEREIT  -  durch die Startgeschwindigkeit beschleunigen");
                     break;
                 case LT_RUNNING:
-                    snprintf(b, sizeof b, "L\304UFT   %d %%", f.bar_permille / 10);
+                    snprintf(b, sizeof b, "%s   %d %%", "L\304UFT", f.bar_permille / 10);
                     break;
                 case LT_DONE: {
                     char tt[16]; lt_format_seconds(f.elapsed_ms, tt, sizeof tt);
@@ -114,7 +114,7 @@ class LaunchOwl : public bmw::PluginApp {
                     break;
                 }
                 case LT_ABORTED:
-                    snprintf(b, sizeof b, "ABGEBROCHEN  -  Gas weg, angehalten oder 60 s \374berschritten");
+                    snprintf(b, sizeof b, "%s", "ABGEBROCHEN  -  Gas weg, angehalten oder 60 s \374berschritten");
                     break;
                 default: /* LT_IDLE */
                     if (isStanding(m)) snprintf(b, sizeof b, "Zum Scharfschalten anhalten");

@@ -9,13 +9,16 @@ identifier (service 22), like a DDE that does not know them. Scenarios:
   track      Track Owl rotation                         -> oil temp from 01 5C, no timing / fuel-trim / MG1 requests
   xdrive     xDrive Owl                                 -> engine torque from 01 62 x 01 63, gear from the gearbox only
   exhaust    Exhaust Owl "open"                         -> refused, the MG1 flap command never reaches the unit
+  *-b57      the real B57 DDE of the G31 M550d (car 2026-12-13): identified by F150, no 01 51 / 5C / 62 / 63 / 34 / 23,
+             torque and lambda only as its own identifiers 22 4FBC / 4AF4 (drive logs + dyno curve), rail as 01 6D
+             (sport-b57, track-b57, tuning-b57, xdrive-b57)
 
-Usage: python3 test_diesel_gateway.py <sport-test> <trackdeck-test> <xdrive-live-test> <exhaust-test>
+Usage: python3 test_diesel_gateway.py <sport-test> <trackdeck-test> <xdrive-live-test> <exhaust-test> <tuning-test>
 Frame = >IH(len,ctrl) + body ; request body = [0xF4, ecu, uds...] ; reply body = [ecu, 0xF4, uds-reply...].
 """
 import re, socket, struct, subprocess, sys, threading
 
-SPORT, TRACK, XDRIVE, EXHAUST = sys.argv[1:5]
+SPORT, TRACK, XDRIVE, EXHAUST, TUNING = sys.argv[1:6]
 
 OBD = {
     0x51: bytes([0x04]),                                   # fuel type: diesel
@@ -35,8 +38,13 @@ OBD = {
     0x04: bytes([128]),                                    # load 50.1 %
     0x11: bytes([51]),                                     # throttle 20.0 %
     0x10: (12345).to_bytes(2, "big"),                      # air 123.45 g/s
+    0x6D: bytes([0x02, 0, 0]) + (20000).to_bytes(2, "big") + bytes(6),   # rail actual A 2000 bar (10 kPa steps)
 }
 F150 = bytes([0x0F, 0x30, 0x01])                           # an identification the apps do not list
+B57_F150 = bytes([0x0F, 0x1F, 0xE8])                       # identification of that DDE
+B57_MISSING = (0x51, 0x5C, 0x62, 0x63, 0x0B, 0x87, 0x23, 0x34)   # refused by it (7F 01 12)
+B57_DID = {0x4FBC: (32768 + 800 * 16).to_bytes(2, "big"),  # engine torque 800 Nm ((raw - 32768) / 16)
+           0x4AF4: (1090).to_bytes(2, "big")}             # lambda 1.090 (0.001)
 OTHER = {                                                  # (unit, identifier) -> payload, units other than the engine
     (0x29, 0xDBE1): bytes([1]),                            # DSC: xDrive mode
     (0x19, 0xDB32): (800).to_bytes(2, "big"),              # transfer case: 200 Nm to the front axle
@@ -66,9 +74,15 @@ def run_once(binary, mode, secs=3):
         del obd[0x0B]
     if mode == "sport-0B":
         del obd[0x87]
+    f150 = F150
+    b57 = mode.endswith("-b57")
+    if b57:                                      # the real G31 M550d DDE (car read 2026-12-13): no 01 51, no oil
+        f150 = B57_F150                          # temperature or torque over OBD, boost only through 01 70
+        for pid in B57_MISSING:
+            obd.pop(pid, None)
     srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(1); srv.settimeout(20)
     port = srv.getsockname()[1]
-    count = {"group": 0, "mg1": 0, "petrol_pids": 0, "writes": 0}
+    count = {"group": 0, "mg1": 0, "petrol_pids": 0, "writes": 0, "dde": 0, "refused_obd": 0}
 
     def gw():
         try:
@@ -92,14 +106,23 @@ def run_once(binary, mode, secs=3):
                     elif uds[0] == 0x01 and len(uds) == 2:
                         if uds[1] in (0x0E, 0x06, 0x07):
                             count["petrol_pids"] += 1
+                        if b57 and uds[1] in B57_MISSING:
+                            count["refused_obd"] += 1
                         if uds[1] in obd:
                             rep = bytes([0x41, uds[1]]) + obd[uds[1]]
                     elif uds[0] == 0x22 and len(uds) == 3 and uds[1:3] == b"\xF1\x50":
-                        rep = bytes([0x62, 0xF1, 0x50]) + F150
+                        rep = bytes([0x62, 0xF1, 0x50]) + f150
                     elif uds[0] == 0x2F:
                         count["writes"] += 1
+                    elif uds[0] == 0x22 and ecu == 0x12 and b57 and len(uds) >= 3 and len(uds) % 2 == 1 and all(
+                            (uds[i] << 8 | uds[i + 1]) in B57_DID for i in range(1, len(uds), 2)):
+                        count["dde"] += 1                # its own values, one or several per request
+                        rep = bytes([0x62]) + b"".join(uds[i:i + 2] + B57_DID[uds[i] << 8 | uds[i + 1]]
+                                                      for i in range(1, len(uds), 2))
                     elif uds[0] == 0x22 and ecu == 0x12:
                         count["mg1"] += 1
+                        if b57 and uds[1:3] == b"\x42\x05":
+                            rep = bytes([0x62, 0x42, 0x05, 0x80, 0x78])   # what that DDE really answers
                     elif uds[0] == 0x22 and len(uds) == 3 and (ecu, (uds[1] << 8) | uds[2]) in OTHER:
                         rep = bytes([0x62, uds[1], uds[2]]) + OTHER[(ecu, (uds[1] << 8) | uds[2])]
                     if rep is None:
@@ -133,8 +156,12 @@ def main():
     b = run_once(SPORT, "sport-ref")
     c = run_once(SPORT, "sport-87")
     d = run_once(SPORT, "sport-0B")
+    k = run_once(SPORT, "sport-b57")
     t = run_once(TRACK, "track", secs=6)
+    tb = run_once(TRACK, "track-b57", secs=6)
+    u = run_once(TUNING, "tuning-b57", secs=4)
     x = run_once(XDRIVE, "xdrive")
+    xb = run_once(XDRIVE, "xdrive-b57")
     e = run_once(EXHAUST, "exhaust")
     sport_bits = 0b0111111                                  # everything except the lateral g (MG1 only)
     track_bits = sum(1 << i for i in (0, 1, 2, 4, 6, 8, 9, 10, 11, 12, 15))   # boost afr cool iat rail rpm speed load tps maf oilt
@@ -146,6 +173,24 @@ def main():
         ("sport refused: values decode with single requests", sport_ok(b) and b.get("grouped") == 0 and b["_group"] == 1),
         ("sport without 01 70: boost from 01 87", sport_ok(c)),
         ("sport with 01 0B only: boost from 01 0B", sport_ok(d)),
+        ("sport B57 (no 01 51): diesel by identification, rpm + boost", k.get("connected") == 1
+            and k.get("rpm") == 4000 and k.get("boost_cpsi") == 2175 and k.get("speed_kph") == 80),
+        ("sport B57: no MG1 identifiers asked", k["_mg1"] == 0),
+        ("sport B57: torque from 22 4FBC, power from it", k.get("torque_Nm") == 800 and k.get("hp") == 449
+            and (k.get("valid", 0) >> 2) & 1 == 1 and k["_dde"] > 0),
+        ("track B57: lambda from 22 4AF4, rail from 01 6D", tb.get("connected") == 1 and tb.get("afr_x100") == 1602
+            and tb.get("rail_cbar") == 200000 and tb.get("rpm") == 4000 and tb.get("boost_cpsi") == 2175
+            and tb.get("cool_dC") == 900 and tb.get("iat_dC") == 300 and (tb.get("valid", 0) & 0b1010111) == 0b1010111),
+        ("track B57: refused PIDs and MG1 identifiers not asked", tb["_refused_obd"] == 0 and tb["_mg1"] == 0),
+        ("tuning B57: values from OBD and the DDE", u.get("connected") == 1 and u.get("rpm") == 4000
+            and u.get("boost_act_hpa") == 2500 and u.get("iat_dC") == 300 and u.get("cool_act_dC") == 900
+            and u.get("baro_hpa") == 1000 and u.get("torque_act_dNm") == 8000 and u.get("hp_act") == 449
+            and u.get("afr_act_x100") == 1602 and u.get("rail_act_dbar") == 20000),
+        ("tuning B57: fresh slots (OBD block, boost, torque, lambda, rail), none of MG1", all(
+            (u.get("valid", 0) >> b) & 1 for b in (24, 3, 10, 7, 5)) and not any(
+            (u.get("valid", 0) >> b) & 1 for b in (0, 1, 20))),
+        ("tuning B57: no MG1 identifiers asked (no bogus 1.62 bar / oil pressure)", u["_mg1"] == 0
+            and u.get("oilp_act_cbar") == 0),
         ("track: values decode", t.get("connected") == 1 and t.get("boost_cpsi") == 2175 and t.get("oilt_dC") == 900
             and t.get("rail_cbar") == 180000 and t.get("cool_dC") == 900 and t.get("iat_dC") == 300
             and t.get("rpm") == 4000 and t.get("afr_x100") == 2205),
@@ -155,6 +200,8 @@ def main():
         ("xdrive: engine torque from OBD", x.get("eng") == 760 and (x.get("valid", 0) >> 5) & 1 == 1),
         ("xdrive: gear from the gearbox", x.get("gear") == 6 and x.get("front_nm") == 200),
         ("xdrive: no MG1 identifiers asked", x["_mg1"] == 0),
+        ("xdrive B57: engine torque from 22 4FBC", xb.get("eng") == 800 and (xb.get("valid", 0) >> 5) & 1 == 1
+            and xb["_mg1"] == 0 and xb["_refused_obd"] == 0),
         ("exhaust: refused, nothing sent", e.get("rc") == -1 and e["_writes"] == 0),
     ]
     fails = [n for n, ok in checks if not ok]

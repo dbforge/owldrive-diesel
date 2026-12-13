@@ -59,6 +59,10 @@ class SportOwl : public bmw::PluginApp {
     char txt_[6][64];                        /* last text sent per text model 50..55 */
     char cdsRaw_[48];                        /* raw "driving.acceleration" payload (diagnostic only) */
     bool cdsSub_;
+    /* Oil temperature from the car's own data service (CDS "engine.temperature"), for engine units that do not
+     * report it over diagnostics: the B57 DDE refuses OBD 01 5C (car 2026-12-13). Same push as Tuning Owl. */
+    int cdsOilC_, cdsOilPeakC_;
+    bool cdsOil_;
 
     void image(unsigned k, unsigned id) {    /* k = model - 60 */
         if (img_[k] != id) { updateModel(60u + k, bmw::ImageID(id)); img_[k] = id; }
@@ -91,18 +95,31 @@ class SportOwl : public bmw::PluginApp {
         cdsext::u16_to_ascii(cdsext::u16data(v), cdsRaw_, sizeof cdsRaw_);
         return true;
     }
-    void cdsSubscribe() {
+    bool onCdsTemp(const bmw::BasicString<unsigned short> &v) {
+        char j[96]; int c = 0, o = cdsOilC_;
+        cdsext::u16_to_ascii(cdsext::u16data(v), j, sizeof j);
+        if (cdsext::parse_engine_temperature(j, &c, &o) & 2u) {
+            cdsOilC_ = o; cdsOil_ = true;
+            if (o > cdsOilPeakC_) cdsOilPeakC_ = o;
+        }
+        return true;
+    }
+    void cdsSubscribe() {           /* one subscribe per property: the watchdog-safe path (see cds_ext.h) */
         if (cdsSub_) return;
-        bmw::BasicString<char> nm("driving.acceleration");
         cdsext::CdsDelegate cb; cb.m_obj = this;
+        bmw::BasicString<char> acc("driving.acceleration");
         cb.m_exec = &cdsext::CdsDelegate::execImpl<SportOwl, &SportOwl::onCdsAccel>;
-        cdsext::cdsAddPropertyChangedEventHandler(this, nm, 0u, cb);
+        cdsext::cdsAddPropertyChangedEventHandler(this, acc, 0u, cb);
+        bmw::BasicString<char> temp("engine.temperature");
+        cb.m_exec = &cdsext::CdsDelegate::execImpl<SportOwl, &SportOwl::onCdsTemp>;
+        cdsext::cdsAddPropertyChangedEventHandler(this, temp, 0u, cb);
         cdsSub_ = true;
     }
     void cdsUnsubscribe() {
         if (!cdsSub_) return;
-        bmw::BasicString<char> nm("driving.acceleration");
-        cdsext::cdsRemovePropertyChangedEventHandler(this, nm);
+        bmw::BasicString<char> acc("driving.acceleration"), temp("engine.temperature");
+        cdsext::cdsRemovePropertyChangedEventHandler(this, acc);
+        cdsext::cdsRemovePropertyChangedEventHandler(this, temp);
         cdsSub_ = false;
     }
 
@@ -130,6 +147,8 @@ class SportOwl : public bmw::PluginApp {
         const int ps = de_ps_from_hp(f.hp), psPeak = de_ps_from_hp(f.hp_peak);
         if (f.connected) {
             bool grew = false;
+            if (hsfz_engine_diesel() && scale_[1] < 2) { scale_[1] = 2; grew = true; }   /* diesel (B57 up to ~1000 Nm): start at 1000 Nm */
+
             while (scale_[0] < 2 && mbar > kBoost[scale_[0]]) { ++scale_[0]; grew = true; }
             while (scale_[1] < 4 && f.torque_Nm > kTq[scale_[1]]) { ++scale_[1]; grew = true; }
             while (scale_[2] < 4 && ps > kPs[scale_[2]]) { ++scale_[2]; grew = true; }
@@ -144,17 +163,24 @@ class SportOwl : public bmw::PluginApp {
         if (ok) { char v[16]; de_fixed(v, sizeof v, mbar / 10, 2); snprintf(b, sizeof b, "Ladedruck %s bar", v); }
         else strcpy(b, "Ladedruck --");
         text(0u, b);
-        /* oil temperature */
+        /* oil temperature: diagnostics first, else the car's data service (diesel: no OBD oil temperature) */
         ok = f.connected && (f.valid & (1u << SP_OILT));
-        image(1u, kFill0 + (ok ? sport_step_oil(f.oilt_C) : 0u));
-        image(5u, kPeak0 + sport_step_oil(f.oilt_peak_C));
-        if (ok) snprintf(b, sizeof b, "\326ltemp. %d \260C", f.oilt_C); else strcpy(b, "\326ltemp. --");
+        {
+            const bool cds = !ok && cdsOil_;
+            const int oil = cds ? cdsOilC_ : f.oilt_C, oilPeak = cds ? cdsOilPeakC_ : f.oilt_peak_C;
+            image(1u, kFill0 + ((ok || cds) ? sport_step_oil(oil) : 0u));
+            image(5u, kPeak0 + sport_step_oil(oilPeak));
+            /* Latin-1 only via %s: the head unit's snprintf stops at a non-ASCII byte in the format (car 2026-12-13) */
+            if (ok || cds) snprintf(b, sizeof b, "%s %d %sC", "\326ltemperatur", oil, "\260"); else strcpy(b, "\326ltemperatur --");
+
+
+        }
         text(1u, b);
         /* torque */
         ok = f.connected && (f.valid & (1u << SP_TORQUE));
         image(2u, kFill0 + (ok ? sport_step_scaled(f.torque_Nm, hiTq) : 0u));
         image(6u, kPeak0 + sport_step_scaled(f.torque_peak_Nm, hiTq));
-        if (ok) snprintf(b, sizeof b, "Drehmoment %d Nm", f.torque_Nm); else strcpy(b, "Drehmoment --");
+        if (ok) snprintf(b, sizeof b, "Drehmom. %d Nm", f.torque_Nm); else strcpy(b, "Drehmom. --");   /* short: "Drehmoment 950 Nm" ran past the right edge (car 2026-12-14) */
         text(2u, b);
         /* power = torque x rpm / 7121 (needs both) */
         ok = f.connected && (f.valid & (1u << SP_TORQUE)) && (f.valid & (1u << SP_RPM));
@@ -191,7 +217,7 @@ class SportOwl : public bmw::PluginApp {
         if (active_) { pthread_join(tid_, 0); active_ = false; }
     }
 
-    bool onReset(const bmw::Parcel &) { ++resetReq_; return true; }
+    bool onReset(const bmw::Parcel &) { ++resetReq_; cdsOilPeakC_ = cdsOilC_; return true; }
     /* HMI visibility (event 11): poll only while the page is on screen (same pattern as the other apps). */
     bool onVis(const bmw::Parcel &e) {
         bool vis; if (!e.readBool(vis)) return true;
@@ -206,7 +232,9 @@ public:
     SportOwl(bmw::IDispatcher &d, bmw::BasicString<char> name, unsigned maj, unsigned min,
               bmw::RHMIInterfaceVersion vv, const bmw::Bundle &cfg, const bmw::Bundle &res)
         : PluginApp(d, name, maj, min, vv, cfg, res),
-          tid_(0), active_(false), cancel_(1), resetReq_(0), generation_(0), visible_(false), cdsSub_(false) {
+          tid_(0), active_(false), cancel_(1), resetReq_(0), generation_(0), visible_(false), cdsSub_(false),
+          cdsOilC_(0), cdsOilPeakC_(-40), cdsOil_(false) {
+
         memset(&frame_, 0, sizeof frame_);
         memset(img_, 0, sizeof img_); memset(txt_, 0, sizeof txt_); cdsRaw_[0] = 0;
     }

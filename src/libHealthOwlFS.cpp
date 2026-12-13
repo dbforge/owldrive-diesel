@@ -112,7 +112,7 @@ class HealthOwlFS : public bmw::PluginApp {
             if (res_.mil < 0) snprintf(b, sizeof b, "Abgas-Selbsttests: k. A.");
             else snprintf(b, sizeof b, "Kontrollleuchte %s, %d Abgasfehler, Selbsttests %d von %d bereit", res_.mil ? "AN" : "aus", res_.obd_dtc, res_.mon_ready, res_.mon_total);
             text(1u, b);
-            snprintf(b, sizeof b, "Bremsbel\344ge: vorn %s, hinten %s", pad[res_.pad_front + 1], pad[res_.pad_rear + 1]); text(2u, b);
+            snprintf(b, sizeof b, "%s: vorn %s, hinten %s", "Bremsbel\344ge", pad[res_.pad_front + 1], pad[res_.pad_rear + 1]); text(2u, b);
             return;
         }
         if (!started_) { text(0u, "Schnelltest: Hauptsteuerger\344te. Volltest: alle (nur lesen)."); text(1u, ""); text(2u, ""); return; }

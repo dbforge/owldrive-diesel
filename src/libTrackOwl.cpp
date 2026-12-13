@@ -12,6 +12,7 @@
 #include "trackdial_tables.h"       /* TD_CAT, TD_TILES, TD_NAMES, TD_DEFAULTS, TD_THEMES, TD_STEPS, TD_BAR_FIRST */
 #include "gauge_prefs.h"            /* slot selection + persistence, host-tested */
 #include "track_tape.h"             /* tape layout math, host-tested */
+#include "cds_ext.h"                /* car data service: oil temperature on the diesel (no OBD oil temperature) */
 #include <pthread.h>
 #include <signal.h>
 #include <stdio.h>
@@ -63,6 +64,28 @@ class TrackOwl : public bmw::PluginApp {
     unsigned char slot_[TD_TILES];   /* tape i shows catalogue value slot_[i] (the first kTapes entries are used) */
     unsigned color_;
     unsigned visMask_;               /* visible-state mask (bits: 100 main / 104 color / 105 config); poll iff != 0 */
+    int cdsOilC_; bool cdsOil_, cdsSub_;   /* oil temperature from "engine.temperature" (car data service) */
+
+    bool onCdsTemp(const bmw::BasicString<unsigned short> &v) {
+        char j[160]; int c = 0, o = cdsOilC_;
+        cdsext::u16_to_ascii(cdsext::u16data(v), j, sizeof j);
+        if (cdsext::parse_engine_temperature(j, &c, &o) & 2u) { cdsOilC_ = o; cdsOil_ = true; }
+        return true;
+    }
+    void cdsSubscribe() {            /* one subscribe per property: the watchdog-safe path (see cds_ext.h) */
+        if (cdsSub_) return;
+        bmw::BasicString<char> nm("engine.temperature");
+        cdsext::CdsDelegate cb; cb.m_obj = this;
+        cb.m_exec = &cdsext::CdsDelegate::execImpl<TrackOwl, &TrackOwl::onCdsTemp>;
+        cdsext::cdsAddPropertyChangedEventHandler(this, nm, 0u, cb);
+        cdsSub_ = true;
+    }
+    void cdsUnsubscribe() {
+        if (!cdsSub_) return;
+        bmw::BasicString<char> nm("engine.temperature");
+        cdsext::cdsRemovePropertyChangedEventHandler(this, nm);
+        cdsSub_ = false;
+    }
 
     /* what the page shows now: only differences are sent to the HMI */
     struct Num { int vis, pos; char text[12]; };
@@ -154,6 +177,8 @@ class TrackOwl : public bmw::PluginApp {
 
     void render() {
         track_frame f = snapshot();
+        /* diesel (car 2026-12-13): the DDE gives no oil temperature; the car's data service does (whole degC) */
+        if (!(f.valid & (1u << TD_OILT)) && cdsOil_) { f.oilt_dC = cdsOilC_ * 10; f.valid |= 1u << TD_OILT; }
         const unsigned normal = kThemeFrame[color_ < kThemes ? color_ : 0u];
         /* ---- engine speed across the top ---- */
         { long raw; unsigned phase = 0; tt_num num[TT_HNUM]; char txt[16];
@@ -207,13 +232,14 @@ public:
     TrackOwl(bmw::IDispatcher &d, bmw::BasicString<char> name, unsigned maj, unsigned min,
               bmw::RHMIInterfaceVersion v, const bmw::Bundle &cfg, const bmw::Bundle &res)
         : PluginApp(d, name, maj, min, v, cfg, res),
-          tid_(0), active_(false), cancel_(1), resetReq_(0), generation_(0), color_(0), visMask_(0u) {
+          tid_(0), active_(false), cancel_(1), resetReq_(0), generation_(0), color_(0), visMask_(0u),
+          cdsOilC_(0), cdsOil_(false), cdsSub_(false) {
         memset(&frame_, 0, sizeof frame_);
         gauge_slots_reset(slot_, kTapeDefaults, (unsigned)TD_TILES);
         invalidate();
     }
-    virtual ~TrackOwl() { stopPoller(); }
-    virtual bool onFinalize() { stopPoller(); return true; }
+    virtual ~TrackOwl() { stopPoller(); cdsUnsubscribe(); }
+    virtual bool onFinalize() { stopPoller(); cdsUnsubscribe(); return true; }
 
     virtual bool onInit() {
         hsfz_bridge_prewarm();          /* the cable-free link is opened once at iDrive start; apps only attach */
@@ -223,6 +249,7 @@ public:
         color_ = slot_[kTapes] < kThemes ? slot_[kTapes] : 0u;
         invalidate();
         for (unsigned i = 0; i < kTapes; ++i) { setName(i); setConfigLabel(i); }
+        cdsSubscribe();
         typedef bmw::Delegate<bool, const bmw::Parcel &> Action;
         typedef bool (*H)(void *, const bmw::Parcel &);
         static const H colorH[6] = {

@@ -51,12 +51,22 @@ def exact(c, n):
     return o
 
 
+STAND_MS = 300
+
+
 def run_once(secs=12, shift=5500, reset_at=0):
-    """Serve one poller run against a fresh mock gateway (speed ramps 50 km/h/s, caps at 250);
+    """Serve one poller run against a fresh mock gateway (stands 300 ms, then ramps 50 km/h/s, caps at 250);
     return the parsed key=val dict."""
     srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(1); srv.settimeout(secs + 20)
     port = srv.getsockname()[1]
     start = [None]
+
+    def speed_now():
+        # The car stands for STAND_MS after the link comes up, then launches at 50 km/h per second (cap 250).
+        # Standing first lets the poller see a stop and arm the timer however many identification requests
+        # it sends at connect (the diesel check added OBD 01 51 there).
+        el_ms = (time.monotonic() - start[0]) * 1000.0 - STAND_MS
+        return 0 if el_ms <= 0 else min(250, int(el_ms / 20))
 
     def gw():
         try:
@@ -77,8 +87,7 @@ def run_once(secs=12, shift=5500, reset_at=0):
                             rep = bytes([0x62, uds[1], uds[2]]) + DID[did]
                     elif uds[0] == 0x01 and len(uds) > 2:                # several PIDs in one request
                         COUNT["g01"] += 1
-                        el_ms = (time.monotonic() - start[0]) * 1000.0
-                        raws = dict(OBD); raws[0x0C] = RPM_RAW; raws[0x0D] = bytes([min(250, int(el_ms / 20))])
+                        raws = dict(OBD); raws[0x0C] = RPM_RAW; raws[0x0D] = bytes([speed_now()])
                         if GROUP_OK and all(p in raws for p in uds[1:]):
                             rep = bytes([0x41]) + b"".join(bytes([p]) + raws[p] for p in uds[1:])
                         else:
@@ -87,9 +96,7 @@ def run_once(secs=12, shift=5500, reset_at=0):
                         if uds[1] == 0x0C:
                             rep = bytes([0x41, 0x0C]) + RPM_RAW
                         elif uds[1] == 0x0D:
-                            el_ms = (time.monotonic() - start[0]) * 1000.0
-                            sp = min(250, int(el_ms / 20))     # 50 km/h per second, cap 250
-                            rep = bytes([0x41, 0x0D, sp])
+                            rep = bytes([0x41, 0x0D, speed_now()])
                         elif uds[1] in OBD:
                             rep = bytes([0x41, uds[1]]) + OBD[uds[1]]
                     if rep is None:

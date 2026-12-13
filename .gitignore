@@ -8,6 +8,7 @@ build/docker/
 work/hu_libs/
 build/package/
 work/ID6_apps_prerelease/
+work/dde_scans/
 
 # local working notes
 CLAUDE.md

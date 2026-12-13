@@ -23,6 +23,7 @@ enum { TS_4000, TS_F02C, TS_4AB0, TS_4205, TS_56C1, TS_5658, TS_4704, TS_5640,
        TS_F075,   /* 0xF075 live oil block (oil temp off5 + oil press actual off3) — primary over F02C */
        TS_MIS7, TS_MIS8,   /* V8: misfire counters of cylinders 7 and 8 */
        TS_4000B,           /* V8: block 0x4000 of the second engine unit (knock of cylinders 5-8) */
+       TS_DOBD,            /* diesel: rpm, intake air and coolant from standard OBD (01 0C / 0F / 05) */
        TS_N };
 
 /* Session min/max channels (index into frame.mm[]) — one per ACTUAL (the project notes: min/max on actuals). */

@@ -4,8 +4,9 @@ Zusätzliche Seiten unter **Mein Fahrzeug** für BMW mit NBT-Evo-Headunit (iDriv
 (B57, B47): Live-Werte des Motors, xDrive-Verteilung, Fehlerspeicher und Beschleunigungsmessung. Alles auf Deutsch, mit
 deutschen Einheiten (bar, PS, °C, 1/min, Dezimalkomma) und im normalen iDrive-Look.
 
-> **Stand:** Am Rechner gebaut und gegen simulierte Steuergeräte getestet, **noch nicht im Auto**. Ziel- und
-> Entwicklungsfahrzeug: BMW G31 M550d (B57). Nutzung auf eigenes Risiko.
+> **Stand (14.12.2026):** Alle sechs Apps laufen im Entwicklungsfahrzeug, einem BMW G31 M550d (B57, NBT Evo,
+> Firmware Y22292I). Was nötig war und woher die Werte kommen: [docs/STAND_B57.md](docs/STAND_B57.md).
+> Nutzung auf eigenes Risiko.
 
 ## Die Apps
 
@@ -27,8 +28,13 @@ keine Fehler.
 Das Original liest die Bosch-MG1-Steuergeräte der Benziner über BMW-eigene Kennungen. Ein Diesel-Steuergerät (DDE)
 verwendet dieselben Kennungen für andere Werte, deshalb werden sie an einen Diesel gar nicht erst gesendet. Stattdessen
 kommen die Werte über die genormten OBD-Abfragen (SAE J1979): Drehzahl, Ladedruck, Temperaturen, Raildruck, Drehmoment
-und daraus berechnete Leistung. Ob ein Diesel verbaut ist, meldet das Steuergerät selbst (Kraftstoffart, OBD 01 51).
+und daraus berechnete Leistung. Ob ein Diesel verbaut ist, meldet das Steuergerät selbst (Kraftstoffart, OBD 01 51)
+oder es wird an seiner Kennung erkannt (B57-DDE `0F 1F E8`, die 01 51 ablehnt).
 Was davon dein DDE wirklich liefert, zeigt die Steuergeräte-Abfrage in Motordiagnose.
+
+Die B57-DDE des M550d lehnt Drehmoment, Lambda und Öltemperatur über OBD ab. Dort kommen Drehmoment und Lambda aus
+zwei herstellereigenen Kennungen (22 4FBC, 22 4AF4; per Probefahrt und Prüfstandskurve gefunden), die Öltemperatur
+aus dem Fahrzeugdatendienst der Headunit. Details: [docs/STAND_B57.md](docs/STAND_B57.md).
 
 Im Quelltext liegen außerdem die Vollbild-Varianten, Engine Owl (nur MG1) und Exhaust Owl (Abgasklappe, auf dem Diesel
 gesperrt). Sie werden für den Diesel nicht gebaut und nicht installiert.

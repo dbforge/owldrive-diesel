@@ -28,11 +28,11 @@ void ed_fmt(char *b, unsigned cap, long raw, unsigned i) {
     switch (i) {
     case 0: { long s = raw / 1; snprintf(b, cap, "%ld 1/min", s); return; }
     case 1: { long s = raw - 101; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld,%02ld bar", s < 0 ? "-" : "", a / 100, a % 100); return; }   /* absolute kPa -> relative bar */
-    case 2: { long s = raw / 1; snprintf(b, cap, "%ld \260C", s); return; }
+    case 2: { long s = raw / 1; snprintf(b, cap, "%ld %sC", s, "\260"); return; }
     case 3: { long s = raw * 10 / 1000; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld,%01ld bar", s < 0 ? "-" : "", a / 10, a % 10); return; }
-    case 4: { long s = raw / 10; snprintf(b, cap, "%ld \260C", s); return; }
-    case 5: { long s = raw / 10; snprintf(b, cap, "%ld \260C", s); return; }
-    case 6: { long s = raw * 10 / 10; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld,%01ld \260KW", s < 0 ? "-" : "", a / 10, a % 10); return; }
+    case 4: { long s = raw / 10; snprintf(b, cap, "%ld %sC", s, "\260"); return; }
+    case 5: { long s = raw / 10; snprintf(b, cap, "%ld %sC", s, "\260"); return; }
+    case 6: { long s = raw * 10 / 10; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld,%01ld %sKW", s < 0 ? "-" : "", a / 10, a % 10, "\260"); return; }
     case 7: { long s = raw * 100 / 1000; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld,%02ld", s < 0 ? "-" : "", a / 100, a % 100); return; }
     case 8: { long s = raw / 10; snprintf(b, cap, "%ld %%", s); return; }
     case 9: { long s = raw / 10; snprintf(b, cap, "%ld kg/h", s); return; }

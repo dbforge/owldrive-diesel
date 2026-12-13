@@ -272,7 +272,7 @@ class TuningOwl : public bmw::PluginApp {
                     if (w.actOk) cellnum(cell[1], sizeof cell[1], w.act, w.scale); else strcpy(cell[1], "--");
                     if (w.seen) { cellnum(cell[2], sizeof cell[2], w.lo, w.scale); cellnum(cell[3], sizeof cell[3], w.hi, w.scale); }
                     /* CDS cable-free fallback: override the ACTUAL cell when the gateway value is stale */
-                    if (idx == (unsigned)TR_COOL && !f4000 && (cdsGot_ & 1u)) snprintf(cell[1], sizeof cell[1], "%d*", cdsCoolC_);
+                    if (idx == (unsigned)TR_COOL && !f4000 && !(v & (1 << TS_DOBD)) && (cdsGot_ & 1u)) snprintf(cell[1], sizeof cell[1], "%d*", cdsCoolC_);
                     if (idx == (unsigned)TR_OILT && !oil_ok && (cdsGot_ & 2u)) snprintf(cell[1], sizeof cell[1], "%d*", cdsOilC_);
                 }
                 for (unsigned c = 0; c < 4u; ++c) {
@@ -323,8 +323,11 @@ class TuningOwl : public bmw::PluginApp {
           for (i = 0; i < 8; ++i) { if (f.cyl_absent & (1u << i)) continue;
                                     if (f4000 && f.knock_mVms[i] > 1000) warn = 1;
                                     if ((v & (1u << TUNING_TS_MIS(i))) && f.misfire[i] > 0) mis = 1; }
+          int any_mis = 0;
+          for (i = 0; i < 8; ++i) if (v & (1u << TUNING_TS_MIS(i))) any_mis = 1;
           if (warn || mis) snprintf(b, sizeof b, ">> Achtung: %s%s%s <<", warn ? "KLOPFEN" : "", warn && mis ? " + " : "", mis ? "AUSSETZER" : "");
-          else snprintf(b, sizeof b, "Klopfen / Aussetzer: unauff\344llig");
+          else if (!f4000 && !any_mis) strcpy(b, "Klopfen / Aussetzer: keine Werte");   /* the DDE gives neither */
+          else snprintf(b, sizeof b, "%s", "Klopfen / Aussetzer: unauff\344llig");
           set(69u, b); }
 
     }
