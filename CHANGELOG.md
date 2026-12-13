@@ -6,6 +6,23 @@ their own (v1.xx). Newest first.
 **Tested on the car** means the development car (BMW G30, NBT Evo iDrive 6, MG1CS201) ran that build.
 Everything marked **not yet tested on the car** passed the host tests only, or the host tests and the HMI emulator.
 
+## Unreleased — diesel (B57, M550d) · not yet tested on the car
+
+- **Sport Owl and Track Owl on a diesel.** When the engine unit reports diesel fuel (OBD 01 51), both apps read
+  standard OBD instead of the MG1 identifiers, which a diesel unit (Bosch DDE) does not know: engine speed 01 0C,
+  torque 01 62 against the reference torque 01 63, engine oil temperature 01 5C, rail pressure 01 23, and boost
+  from 01 70 (else 01 87, else 01 0B) against the ambient pressure 01 33. Track Owl stops asking for ignition
+  timing and fuel trims, which a diesel does not have. The lateral g of Sport Owl stays empty on a diesel; the
+  longitudinal g comes from the speed change.
+- **No MG1 identifiers are sent to a diesel unit.** A DDE uses some of them for other values, so they could show
+  a plausible wrong number. Track Owl no longer asks the engine unit for oil pressure or gearbox temperature on a
+  diesel; xDrive Owl takes the engine torque from OBD (01 62 x 01 63) and the gear from the gearbox only.
+- **Exhaust Owl sends its flap command (2F 60 FD) only to an MG1 unit in the list.** On a diesel, or on any engine
+  unit that is not in the list, it sends nothing: another unit could move a different part with that command.
+- **DID probe (Tuning Owl)** also lists these OBD values, so one press of Probe shows what a diesel unit answers.
+- Engine Owl and Tuning Owl read MG1 identifiers only: do not install them on a diesel.
+- Petrol (MG1) cars read exactly as before.
+
 ## v2.34 — 2026-12-13 · not yet tested on the car
 
 - **Track Owl (menu page) has a new look: instrument tapes.** One engine speed tape runs across the top and

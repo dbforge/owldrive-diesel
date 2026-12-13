@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Mock HSFZ gateway with a diesel engine unit (Bosch DDE, B57) to host-test the diesel path of Sport Owl and
+Track Owl (NO CAR). The unit reports diesel fuel on OBD 01 51, answers standard OBD only and refuses every MG1
+identifier (service 22), like a DDE that does not know them. Scenarios:
+  sport      several PIDs per request answered          -> values decode, grouped reads in use, no MG1 requests
+  sport-ref  several PIDs per request refused           -> same values with single requests
+  sport-87   neither 01 70 nor 01 0B                    -> boost from 01 87
+  sport-0B   neither 01 70 nor 01 87                    -> boost from 01 0B
+  track      Track Owl rotation                         -> oil temp from 01 5C, no timing / fuel-trim / MG1 requests
+  xdrive     xDrive Owl                                 -> engine torque from 01 62 x 01 63, gear from the gearbox only
+  exhaust    Exhaust Owl "open"                         -> refused, the MG1 flap command never reaches the unit
+
+Usage: python3 test_diesel_gateway.py <sport-test> <trackdeck-test> <xdrive-live-test> <exhaust-test>
+Frame = >IH(len,ctrl) + body ; request body = [0xF4, ecu, uds...] ; reply body = [ecu, 0xF4, uds-reply...].
+"""
+import re, socket, struct, subprocess, sys, threading
+
+SPORT, TRACK, XDRIVE, EXHAUST = sys.argv[1:5]
+
+OBD = {
+    0x51: bytes([0x04]),                                   # fuel type: diesel
+    0x0C: (16000).to_bytes(2, "big"),                      # 4000 rpm
+    0x0D: bytes([80]),                                     # 80 km/h
+    0x33: bytes([100]),                                    # ambient 1000 hPa
+    0x62: bytes([225]),                                    # actual torque 100 % of the reference
+    0x63: (760).to_bytes(2, "big"),                        # reference torque 760 Nm
+    0x5C: bytes([130]),                                    # oil 90 C
+    0x70: bytes([0x03]) + (8320).to_bytes(2, "big") + (8000).to_bytes(2, "big") + bytes(5),   # cmd 260 / act 250 kPa
+    0x87: bytes([0x01]) + (8000).to_bytes(2, "big") + bytes(2),                                # 250 kPa
+    0x0B: bytes([250]),                                    # 250 kPa
+    0x05: bytes([130]),                                    # coolant 90 C
+    0x0F: bytes([70]),                                     # intake air 30 C
+    0x34: (49152).to_bytes(2, "big") + bytes(2),           # lambda 1.5
+    0x23: (18000).to_bytes(2, "big"),                      # rail 1800 bar
+    0x04: bytes([128]),                                    # load 50.1 %
+    0x11: bytes([51]),                                     # throttle 20.0 %
+    0x10: (12345).to_bytes(2, "big"),                      # air 123.45 g/s
+}
+F150 = bytes([0x0F, 0x30, 0x01])                           # an identification the apps do not list
+OTHER = {                                                  # (unit, identifier) -> payload, units other than the engine
+    (0x29, 0xDBE1): bytes([1]),                            # DSC: xDrive mode
+    (0x19, 0xDB32): (800).to_bytes(2, "big"),              # transfer case: 200 Nm to the front axle
+    (0x18, 0xDA2A): (2000).to_bytes(2, "big") * 2,         # gearbox: input 2000 rpm, output 2000 rpm -> 6th gear
+}
+
+
+def frame(ctrl, body):
+    return struct.pack(">IH", len(body), ctrl) + body
+
+
+def exact(c, n):
+    o = b""
+    while len(o) < n:
+        d = c.recv(n - len(o))
+        if not d:
+            raise EOFError
+        o += d
+    return o
+
+
+def run_once(binary, mode, secs=3):
+    obd = dict(OBD)
+    if mode in ("sport-87", "sport-0B"):
+        del obd[0x70]
+    if mode == "sport-87":
+        del obd[0x0B]
+    if mode == "sport-0B":
+        del obd[0x87]
+    srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(1); srv.settimeout(20)
+    port = srv.getsockname()[1]
+    count = {"group": 0, "mg1": 0, "petrol_pids": 0, "writes": 0}
+
+    def gw():
+        try:
+            conn, _ = srv.accept(); conn.settimeout(15)
+            conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            with conn:
+                while True:
+                    h = conn.recv(1)
+                    if not h:
+                        break
+                    length, _ = struct.unpack(">IH", h + exact(conn, 5))
+                    req = exact(conn, length)
+                    ecu, uds = req[1], req[2:]
+                    rep = None
+                    if uds[0] == 0x01 and len(uds) > 2:                 # several PIDs in one request
+                        count["group"] += 1
+                        if mode == "sport-ref":
+                            rep = bytes([0x7F, 0x01, 0x12])
+                        else:
+                            rep = bytes([0x41]) + b"".join(bytes([p]) + obd[p] for p in uds[1:] if p in obd)
+                    elif uds[0] == 0x01 and len(uds) == 2:
+                        if uds[1] in (0x0E, 0x06, 0x07):
+                            count["petrol_pids"] += 1
+                        if uds[1] in obd:
+                            rep = bytes([0x41, uds[1]]) + obd[uds[1]]
+                    elif uds[0] == 0x22 and len(uds) == 3 and uds[1:3] == b"\xF1\x50":
+                        rep = bytes([0x62, 0xF1, 0x50]) + F150
+                    elif uds[0] == 0x2F:
+                        count["writes"] += 1
+                    elif uds[0] == 0x22 and ecu == 0x12:
+                        count["mg1"] += 1
+                    elif uds[0] == 0x22 and len(uds) == 3 and (ecu, (uds[1] << 8) | uds[2]) in OTHER:
+                        rep = bytes([0x62, uds[1], uds[2]]) + OTHER[(ecu, (uds[1] << 8) | uds[2])]
+                    if rep is None:
+                        rep = bytes([0x7F, uds[0], 0x31])
+                    conn.sendall(frame(2, req))
+                    conn.sendall(frame(1, bytes([ecu, 0xF4]) + rep))
+        except Exception:
+            pass
+
+    threading.Thread(target=gw, daemon=True).start()
+    r = subprocess.run([binary, "--host", "127.0.0.1", "--port", str(port), "--secs", str(secs), "--mode", "open"],
+                       capture_output=True, text=True, timeout=secs + 16)
+    line = (r.stdout or "").strip().splitlines()[0] if (r.stdout or "").strip() else ""
+    srv.close()
+    print(mode, "frame:", line, "| requests:", count)
+    if r.stderr.strip():
+        print("stderr:", r.stderr.strip())
+    kv = {k: int(v) for k, v in re.findall(r"(\w+)=(-?\d+)", line)}
+    kv.update({"_" + k: v for k, v in count.items()})
+    return kv
+
+
+def sport_ok(kv):
+    return (kv.get("connected") == 1 and kv.get("rpm") == 4000 and kv.get("torque_Nm") == 760
+            and kv.get("hp") == 426 and kv.get("oilt_C") == 90 and kv.get("boost_cpsi") == 2175
+            and kv.get("boost_peak") == 2175 and kv.get("torque_peak") == 760 and kv.get("speed_kph") == 80)
+
+
+def main():
+    a = run_once(SPORT, "sport")
+    b = run_once(SPORT, "sport-ref")
+    c = run_once(SPORT, "sport-87")
+    d = run_once(SPORT, "sport-0B")
+    t = run_once(TRACK, "track", secs=6)
+    x = run_once(XDRIVE, "xdrive")
+    e = run_once(EXHAUST, "exhaust")
+    sport_bits = 0b0111111                                  # everything except the lateral g (MG1 only)
+    track_bits = sum(1 << i for i in (0, 1, 2, 4, 6, 8, 9, 10, 11, 12, 15))   # boost afr cool iat rail rpm speed load tps maf oilt
+    checks = [
+        ("sport: values decode", sport_ok(a)),
+        ("sport: valid bits (no lateral g)", a.get("valid") == sport_bits),
+        ("sport: several PIDs per request in use", a.get("grouped") == 1 and a["_group"] >= 5),
+        ("sport: no MG1 identifiers asked", a["_mg1"] == 0),
+        ("sport refused: values decode with single requests", sport_ok(b) and b.get("grouped") == 0 and b["_group"] == 1),
+        ("sport without 01 70: boost from 01 87", sport_ok(c)),
+        ("sport with 01 0B only: boost from 01 0B", sport_ok(d)),
+        ("track: values decode", t.get("connected") == 1 and t.get("boost_cpsi") == 2175 and t.get("oilt_dC") == 900
+            and t.get("rail_cbar") == 180000 and t.get("cool_dC") == 900 and t.get("iat_dC") == 300
+            and t.get("rpm") == 4000 and t.get("afr_x100") == 2205),
+        ("track: valid bits", (t.get("valid", 0) & track_bits) == track_bits),
+        ("track: no timing / fuel-trim requests", t["_petrol_pids"] == 0),
+        ("track: no MG1 identifiers asked", t["_mg1"] == 0),
+        ("xdrive: engine torque from OBD", x.get("eng") == 760 and (x.get("valid", 0) >> 5) & 1 == 1),
+        ("xdrive: gear from the gearbox", x.get("gear") == 6 and x.get("front_nm") == 200),
+        ("xdrive: no MG1 identifiers asked", x["_mg1"] == 0),
+        ("exhaust: refused, nothing sent", e.get("rc") == -1 and e["_writes"] == 0),
+    ]
+    fails = [n for n, ok in checks if not ok]
+    print()
+    for n, ok in checks:
+        print(("  OK   " if ok else "  FAIL ") + n)
+    print("\n" + ("ALL CHECKS PASSED" if not fails else f"{len(fails)} CHECK(S) FAILED"))
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == "__main__":
+    main()

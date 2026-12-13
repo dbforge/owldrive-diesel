@@ -405,6 +405,15 @@ int tuning_debug_report(const char *host, unsigned port, char *out, unsigned cap
     dbg_one(fd, 0, 0x4310, "cool-t",   out, cap, &pos);
     dbg_one(fd, 0, 0x4B23, "misf-1",   out, cap, &pos);
     dbg_one(fd, 0, 0x4B30, "misf-4",   out, cap, &pos);
+    /* diesel (DDE): Sport / Track Owl switch to these standard OBD values when 01 51 answers 04 (diesel) */
+    dbg_one(fd, 1, 0x51,   "fuel-typ", out, cap, &pos);
+    dbg_one(fd, 1, 0x70,   "boost-70", out, cap, &pos);   /* support bits, commanded A, actual A (1/32 kPa) */
+    dbg_one(fd, 1, 0x87,   "map-87",   out, cap, &pos);
+    dbg_one(fd, 1, 0x0B,   "map-0B",   out, cap, &pos);
+    dbg_one(fd, 1, 0x62,   "tq-act",   out, cap, &pos);   /* actual torque, % of the reference */
+    dbg_one(fd, 1, 0x63,   "tq-ref",   out, cap, &pos);   /* reference torque, Nm */
+    dbg_one(fd, 1, 0x5C,   "oilT-obd", out, cap, &pos);
+    dbg_one(fd, 1, 0x23,   "rail-obd", out, cap, &pos);
     dbg_one(fd, 1, 0x33,   "baro",     out, cap, &pos);
     dbg_one(fd, 1, 0x0C,   "rpm-obd",  out, cap, &pos);
     close(fd);

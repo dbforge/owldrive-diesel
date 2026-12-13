@@ -17,6 +17,11 @@ enum { SG_N = 5 };
 static const hsfz_item SG[SG_N] = { {0x4205, 2}, {0x5717, 2}, {0x5532, 2}, {0x4812, 2}, {0x5822, 1} };
 static int s_group_off;      /* the engine unit refused several values in one request: single requests from then on */
 
+/* Diesel (Bosch DDE): the MG1 identifiers are unknown to it, so rpm, actual torque and oil temperature come from
+ * standard OBD (01 0C, 01 62 % of the reference torque in 01 63, 01 5C) and boost from hsfz_read_charge_hpa(). */
+enum { DG_N = 3 };
+static const hsfz_item DG[DG_N] = { {0x0C, 2}, {0x62, 1}, {0x5C, 1} };
+
 static unsigned u16(const unsigned char *p, unsigned o) { return ((unsigned)p[o] << 8) | p[o + 1]; }
 static int s16(const unsigned char *p, unsigned o) { int v = (int)u16(p, o); return v >= 0x8000 ? v - 0x10000 : v; }
 static int iabs(int v) { return v < 0 ? -v : v; }
@@ -36,7 +41,7 @@ int sport_poll_run(const char *host, unsigned port, sport_frame *frame,
     sig_atomic_t last_reset = reset ? *reset : 0;
     unsigned i, cycle = 0, rounds = 0; int grp_fail = 0;
     int fd, yielded = 0, baro_hpa = 1013, abs_hpa = 0, have_abs = 0;
-    int have_g = 0, g_speed = 0, g_direct = 0; uint64_t g_at = 0;
+    int have_g = 0, g_speed = 0, g_direct = 0, ref_nm = 0; uint64_t g_at = 0;
     gw_session S;
 
     memset(&L, 0, sizeof L);
@@ -60,6 +65,26 @@ int sport_poll_run(const char *host, unsigned port, sport_frame *frame,
                 last_reset = *reset;
             }
 
+            if (hsfz_engine_diesel()) {
+                unsigned got = 0, k; unsigned char v[DG_N * 4];
+                if (!ref_nm && hsfz_read_obd(fd, DME, 0x63, b, 2) >= 2) ref_nm = (int)u16(b, 0);
+                if (rounds && !s_group_off && grp_fail < 2) {
+                    unsigned refused = 0, m = hsfz_read_group(fd, DME, 1, DG, DG_N, v, &refused);
+                    if (m == (1u << DG_N) - 1u) { got = m; grp_fail = 0; }
+                    else if (refused || m) s_group_off = 1;
+                    else ++grp_fail;
+                }
+                if (!got) for (k = 0; k < DG_N; ++k) {
+                    if (hsfz_read_obd(fd, DME, DG[k].id, b, DG[k].len) >= (int)DG[k].len) { memcpy(v + 4 * k, b, DG[k].len); got |= 1u << k; }
+                }
+                L.grouped = (got == (1u << DG_N) - 1u && rounds && !s_group_off && !grp_fail) ? 1 : 0;
+                if (got & 1u) { L.rpm = u16(v, 0) >> 2; last_ms[SP_RPM] = now; any = 1; rpm_fresh = 1; }
+                if ((got & 2u) && ref_nm) { L.torque_Nm = ((int)v[4] - 125) * ref_nm / 100; last_ms[SP_TORQUE] = now; any = 1; tq_fresh = 1; }
+                if (got & 4u) { L.oilt_C = (int)v[8] - 40; last_ms[SP_OILT] = now; any = 1; }
+                n = hsfz_read_charge_hpa(fd, DME);
+                if (n >= 0) { abs_hpa = n; have_abs = 1; last_ms[SP_BOOST] = now; any = 1; }
+                g_direct = 0; ++rounds;
+            } else {
             n = hsfz_read_did(fd, DME, 0x4000, b, sizeof b);            /* omnibus block: rpm at offset 6 */
             if (n >= 8) { L.rpm = u16(b, 6) >> 1; last_ms[SP_RPM] = now; any = 1; rpm_fresh = 1; }
 
@@ -90,6 +115,7 @@ int sport_poll_run(const char *host, unsigned port, sport_frame *frame,
               if (got & 8u)  { L.lat_mg = s16(v, 12) * 51 / 320; last_ms[SP_LAT] = now; any = 1; }
               if (got & 16u) { L.oilt_C = (int)v[16] - 60; last_ms[SP_OILT] = now; any = 1; }
               ++rounds; }
+            }   /* MG1 */
 
             if (!g_direct || (cycle & 3u) == 0) {
                 n = hsfz_read_obd(fd, DME, 0x0D, b, 1);                 /* vehicle speed */

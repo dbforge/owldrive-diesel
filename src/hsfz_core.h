@@ -76,6 +76,12 @@ int hsfz_dme_verified(void);
 /* 1 = proven on a car, 2 = unit type checked in BMW's files only, 0 = unknown, -1 = not read yet (same function as above). */
 int hsfz_dme_cylinders(void);      /* 3 / 4 / 6 / 8 from the identification, 0 = unknown */
 int hsfz_read_obd(int fd, unsigned ecu, unsigned pid, unsigned char *out, unsigned cap);  /* 01 pid  -> payload, or -1 */
+/* 1 = the engine unit reports diesel fuel (OBD 01 51, read by hsfz_note_dme), 0 = petrol or not answered. The diesel
+ * units (Bosch DDE, B47 / B57) do not know the MG1 identifiers, so the apps read them through standard OBD instead. */
+int hsfz_engine_diesel(void);
+/* Charge pressure, absolute hPa, from standard OBD: 01 70 boost sensor A, else 01 87 intake manifold sensor A
+ * (both 1/32 kPa), else 01 0B (1 kPa, ends at 255 kPa). -1 = none of them answered. */
+int hsfz_read_charge_hpa(int fd, unsigned ecu);
 
 /* Several values in ONE request: service 22 with up to 7 identifiers, or (obd != 0) service 01 with up to 6 PIDs.
  * The first item must be one the unit knows (its identifier is the reply prefix). The reply is walked value by value;

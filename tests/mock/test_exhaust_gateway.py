@@ -36,6 +36,8 @@ def nrc(sid, code=0x31):
 def handle(req, st):
     ecu, uds = req[1], bytes(req[2:])
     sid = uds[0] if uds else 0
+    if ecu == DME and uds == b"\x22\xf1\x50" and not st.get("unknown_unit"):
+        return [bytes([0x62, 0xf1, 0x50, 0x0f, 0x26, 0xb4])]   # MG1 of the development car
     if ecu == DME and uds[:3] == b"\x2f\x60\xfd":
         if st.get("nrc") is not None:
             return [nrc(0x2f, st["nrc"])]
@@ -134,6 +136,12 @@ def main():
     expect("E5 rc=0", rc == 0)
     expect("E5 sent closed bytes", bool(w) and w[0] == b"\x2f\x60\xfd\x03\x23\x28")
     expect("E5 confirmed closed", "closed" in out.lower())
+
+    reqs, rc, out = run("open", {"unknown_unit": True})
+    w = sent(reqs, DME, b"\x2f\x60\xfd")
+    print("[E7] unit not identified:", repr(out), "rc=%s" % rc)
+    expect("E7 rc=-1", rc == -1)
+    expect("E7 nothing sent", not w)
 
     reqs, rc, out = run("auto", {}, use_dead_port=True)
     print("[E6] gw down:", repr(out), "rc=%s" % rc)

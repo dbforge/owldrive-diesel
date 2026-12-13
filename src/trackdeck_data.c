@@ -19,14 +19,17 @@ enum { STALE_MS = 8000,   /* values come in rotation (11 OBD requests); over the
  * 0x4205/5889/4300/580f/586f/56d7/4a49 DIDs = ME17, dead on this car) -> those gauges moved to standard
  * OBD (decode_obd_tune). Only oil pressure (DME 0xF02C) + trans temp (EGS 0xda12) remain DID reads. */
 static int s_baro_hpa;      /* ambient pressure from OBD 33, 0 = not read yet */
+/* absolute charge pressure in hPa -> boost gauge; shown only once the ambient pressure is known */
+static int decode_boost(int abs_hpa, track_frame *L) {
+    if (!s_baro_hpa) return -1;
+    L->boost_cpsi = (abs_hpa - s_baro_hpa) * 29 / 20; return TD_BOOST;   /* hPa -> centi-psi (x1.45) */
+}
 static int decode_gauge(unsigned did, const unsigned char *p, int dl, track_frame *L) {
     int r;
     switch (did) {
-    case 0x4205: if (dl < 2 || !s_baro_hpa) return -1;      /* charge pressure before the throttle, absolute, u16 * 20/256 hPa:
-                                                               the same reading as Sport / Tuning Owl (user 2026-12-10);
-                                                               shown only once the ambient pressure is known */
-        r = (int)(((unsigned)p[0] << 8 | p[1]) * 20u / 256u);
-        L->boost_cpsi = (r - s_baro_hpa) * 29 / 20; return TD_BOOST;   /* hPa -> centi-psi (x1.45) */
+    case 0x4205: if (dl < 2) return -1;                    /* charge pressure before the throttle, absolute, u16 * 20/256 hPa:
+                                                               the same reading as Sport / Tuning Owl (user 2026-12-10) */
+        return decode_boost((int)(((unsigned)p[0] << 8 | p[1]) * 20u / 256u), L);
     case 0xf02c: if (dl < 8) return -1; r = (p[6]<<8)|p[7]; if (r >= 0x8000) r -= 0x10000;
         L->oilp_cbar = r / 10; return TD_OILP;                 /* MG1 0xF02C @6 oil press hPa -> centi-bar */
     case 0x586f: if (dl < 2) return -1; r = (p[0]<<8)|p[1]; if (r >= 0x8000) r -= 0x10000;
@@ -56,6 +59,7 @@ static int decode_obd_tune(unsigned pid, const unsigned char *p, int dl, track_f
     case 0x10: if (dl < 2) return -1; L->maf_cgs = (p[0] << 8) | p[1];            return TD_MAF;    /* raw = g/s*100 */
     case 0x06: if (dl < 1) return -1; a = p[0]; L->stft_pct_x10 = a * 1000 / 128 - 1000; return TD_STFT; /* (A-128)*100/128 % */
     case 0x07: if (dl < 1) return -1; a = p[0]; L->ltft_pct_x10 = a * 1000 / 128 - 1000; return TD_LTFT;
+    case 0x5C: if (dl < 1) return -1; L->oilt_dC = ((int)p[0] - 40) * 10; return TD_OILT;        /* A-40 C -> deci */
     }
     return -1;
 }
@@ -106,6 +110,9 @@ int trackdeck_poll_run(const char *host, unsigned port, track_frame *frame,
     static const unsigned char opids[] = {0x05,0x0F,0x0E,0x33,0x34,0x23,0x04,0x11,0x10,0x06,0x07};
     static const unsigned nop = sizeof opids / sizeof opids[0];
     static const unsigned char oplen[] = {1,1,1,1,4,2,1,1,2,1,1};   /* answer bytes of each PID above */
+    /* diesel (hsfz_engine_diesel): no timing or fuel trims on a diesel; oil temperature 01 5C instead of DME 22 5822 */
+    static const unsigned char dpids[] = {0x05,0x0F,0x33,0x34,0x23,0x04,0x11,0x10,0x5C};
+    static const unsigned char dplen[] = {1,1,1,4,2,1,1,2,1};
     static int group_off;          /* the unit refused several PIDs in one request: single requests from then on */
     unsigned rounds = 0; int grp_fail = 0;
     track_frame L; unsigned last_ok[TD_N]; uint64_t last_ms[TD_N];
@@ -136,7 +143,9 @@ int trackdeck_poll_run(const char *host, unsigned port, track_frame *frame,
           while (hsfz_run_ok()) {
             uint64_t now = hsfz_mono_ms();
             unsigned char b[40];   /* >=22 so the DME 0x4150 trans-temp fallback can capture offset 20-21 */
-            int sp_valid = 0, got = 0, sp = L.speed_kph;
+            int sp_valid = 0, got = 0, sp = L.speed_kph, diesel = hsfz_engine_diesel();
+            const unsigned char *pids = diesel ? dpids : opids, *plen = diesel ? dplen : oplen;
+            unsigned np = diesel ? sizeof dpids : nop;
 
             /* user min/max reset: counter changed since we last looked => clear peaks + per-gauge history */
             if (reset && *reset != last_reset) {
@@ -150,7 +159,8 @@ int trackdeck_poll_run(const char *host, unsigned port, track_frame *frame,
               if (rounds && !group_off && grp_fail < 2) {
                   hsfz_item it[6]; unsigned char v[6 * 4]; unsigned k, refused = 0, m;
                   it[0].id = 0x0C; it[0].len = 2; it[1].id = 0x0D; it[1].len = 1;
-                  for (k = 0; k < 4u; ++k) { unsigned j = oi + k; if (j >= nop) j -= nop; it[2 + k].id = opids[j]; it[2 + k].len = oplen[j]; }
+                  if (oi >= np) oi = 0;
+                  for (k = 0; k < 4u; ++k) { unsigned j = oi + k; if (j >= np) j -= np; it[2 + k].id = pids[j]; it[2 + k].len = plen[j]; }
                   m = hsfz_read_group(fd, DME, 1, it, 6, v, &refused);
                   if ((m & 3u) == 3u && !refused) {
                       grouped = 1; grp_fail = 0; got = 1;
@@ -159,7 +169,7 @@ int trackdeck_poll_run(const char *host, unsigned port, track_frame *frame,
                       for (k = 0; k < 4u; ++k) if (m & (4u << k)) {
                           int idx = decode_obd_tune(it[2 + k].id, v + 4 * (2 + k), it[2 + k].len, &L);
                           if (idx >= 0) { last_ms[idx] = now; mm_update(&L.mm[idx], td_val(&L, idx)); } }
-                      oi += 4u; if (oi >= nop) oi -= nop;
+                      oi += 4u; if (oi >= np) oi -= np;
                   }
                   else if (refused || m) group_off = 1;
                   else ++grp_fail;
@@ -167,18 +177,25 @@ int trackdeck_poll_run(const char *host, unsigned port, track_frame *frame,
               if (!grouped) {
                   if (hsfz_read_obd(fd, DME, 0x0C, b, 2) >= 2) { L.rpm = (unsigned)((b[0]<<8)|b[1]) / 4; last_ms[TD_RPM] = now; got = 1; mm_update(&L.mm[TD_RPM], (int)L.rpm); }
                   if (hsfz_read_obd(fd, DME, 0x0D, b, 1) >= 1) { sp = b[0]; L.speed_kph = sp; sp_valid = 1; last_ms[TD_SPEED] = now; got = 1; mm_update(&L.mm[TD_SPEED], L.speed_kph); }
-                  { unsigned pid = opids[oi]; oi = oi + 1u >= nop ? 0u : oi + 1u; int dl = hsfz_read_obd(fd, DME, pid, b, sizeof b);
+                  { unsigned pid; if (oi >= np) oi = 0; pid = pids[oi]; oi = oi + 1u >= np ? 0u : oi + 1u; int dl = hsfz_read_obd(fd, DME, pid, b, sizeof b);
                     if (dl > 0) { got = 1; int idx = decode_obd_tune(pid, b, dl, &L); if (idx >= 0) { last_ms[idx] = now; mm_update(&L.mm[idx], td_val(&L, idx)); } } }
               }
               ++rounds; }
 
             /* one rotating DID per tick: DME oil press (0xF02C) or EGS trans temp (0xD9D0) */
-            { unsigned did = gdids[gi]; gi = (gi + 1) % ngd; int dl = hsfz_read_did(fd, did == 0xd9d0 ? EGS : DME, did, b, sizeof b);
+            { unsigned did = gdids[gi]; gi = (gi + 1) % ngd;
+              if (diesel && did == 0x4205) {                      /* diesel: charge pressure from standard OBD */
+                  int hpa = hsfz_read_charge_hpa(fd, DME);
+                  if (hpa >= 0) { got = 1; if (decode_boost(hpa, &L) >= 0) { last_ms[TD_BOOST] = now; mm_update(&L.mm[TD_BOOST], L.boost_cpsi); } }
+                  did = 0; }
+              if (diesel && did != 0xd9d0) did = 0;               /* diesel: a DDE uses MG1 identifiers for other values; only
+                                                                     the gearbox (EGS) is asked, oil temp comes from OBD 01 5C */
+              int dl = did ? hsfz_read_did(fd, did == 0xd9d0 ? EGS : DME, did, b, sizeof b) : 0;
               if (dl > 0) { got = 1; int idx = decode_gauge(did, b, dl, &L); if (idx >= 0) { last_ms[idx] = now; mm_update(&L.mm[idx], td_val(&L, idx)); } } }
 
             /* DME trans-temp fallback: probe one fbdid per tick ONLY while EGS 0xD9D0 trans temp is stale.
                Fills TD_TRANS so the tile survives over-MOST / no-EGS. EGS stays primary (never overridden while fresh). */
-            if (!last_ms[TD_TRANS] || now - last_ms[TD_TRANS] >= TEMP_STALE_MS) {
+            if (!diesel && (!last_ms[TD_TRANS] || now - last_ms[TD_TRANS] >= TEMP_STALE_MS)) {
                 unsigned fdid = fbdids[fi % nfb]; fi++;
                 int dl = hsfz_read_did(fd, DME, fdid, b, sizeof b);
                 if (dl > 0) {

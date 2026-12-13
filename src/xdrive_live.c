@@ -74,8 +74,9 @@ int xdrive_live_run(const char *host, unsigned port, xdrive_frame *frame, volati
                                      held the HMI thread for a whole sweep, and the full-screen picture went away) */
     for (;;) {
         if (running && !*running) return 0;
-        int fd = hsfz_connect(host, port);
+        int fd = hsfz_connect(host, port), ref_nm = 0;
         if (fd < 0) { publish(frame, 0, -1, -1, 0, -1, -1, 0u, 0, 0, 0); nanosleep(&gap, 0); continue; }
+        hsfz_note_dme(fd);
 
         while (!running || *running) {
             unsigned char r[48];
@@ -106,12 +107,20 @@ int xdrive_live_run(const char *host, unsigned port, xdrive_frame *frame, volati
             /* gear: DME 22 564F GANG_INTERN "current gear incl. neutral and reverse" (u8, service 22 in the SGBD function
              * table). Until 2026-12-05 this read 22 F0D0, which is a test-routine id and was never answered. The
              * coding of N and R is not known, so only 1..8 is taken; the measured ratio below wins while driving. */
-            { const unsigned char q[] = {0x22,0x56,0x4f}, a[] = {0x62,0x56,0x4f};
+            if (!hsfz_engine_diesel()) {   /* a diesel unit uses MG1 identifiers for other values: gear from the EGS only */
+              const unsigned char q[] = {0x22,0x56,0x4f}, a[] = {0x62,0x56,0x4f};
               int n = rd(fd, DME, q, 3, a, 3, r, sizeof r);
               if (n >= 4) { int g = r[3]; if (g >= 1 && g <= 8) { gear = g; valid |= 16u; } } }
 
-            /* engine torque delivered: DME 22 5717, s16 deci-Nm (same DID TuningOwl uses) -> for the split estimate */
-            { const unsigned char q[] = {0x22,0x57,0x17}, a[] = {0x62,0x57,0x17};
+            /* engine torque delivered: DME 22 5717, s16 deci-Nm (same DID TuningOwl uses) -> for the split estimate.
+             * Diesel: OBD 01 62 actual torque in % of the reference torque 01 63 (read once per connection). */
+            if (hsfz_engine_diesel()) {
+              const unsigned char q[] = {0x01,0x62}, a[] = {0x41,0x62}, qr[] = {0x01,0x63}, ar[] = {0x41,0x63};
+              int n;
+              if (!ref_nm && rd(fd, DME, qr, 2, ar, 2, r, sizeof r) >= 4) ref_nm = (int)((unsigned)r[2] << 8 | r[3]);
+              n = rd(fd, DME, q, 2, a, 2, r, sizeof r);
+              if (n >= 3 && ref_nm) { eng = ((int)r[2] - 125) * ref_nm / 100; valid |= 32u; } }
+            else { const unsigned char q[] = {0x22,0x57,0x17}, a[] = {0x62,0x57,0x17};
               int n = rd(fd, DME, q, 3, a, 3, r, sizeof r);
               if (n >= 5) { int v = (int)((unsigned)r[3] << 8 | r[4]); if (v >= 0x8000) v -= 0x10000; eng = v / 10; valid |= 32u; } }
 

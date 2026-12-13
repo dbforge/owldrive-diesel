@@ -4,3 +4,5 @@ __pycache__/
 installer/backups/
 installer/.venv/
 installer/dist/
+build/docker/
+work/hu_libs/

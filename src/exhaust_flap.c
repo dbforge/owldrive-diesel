@@ -28,6 +28,13 @@ int exhaust_flap_run(const char *host, unsigned port, int mode, char *out, unsig
 
     int fd = hsfz_connect(host, port);
     if (fd < 0) { hsfz_emit(out, cap, &pos, "Diagnostic gateway unavailable."); return -1; }
+    /* 60 FD is the flap on the MG1 units in the list; another unit (a diesel DDE) may use it for another actuator.
+     * So the command goes only to a listed MG1 unit, also when the fuel-type answer is missing. */
+    hsfz_note_dme(fd);
+    if (hsfz_engine_diesel() || hsfz_dme_verified() < 1) {
+        hsfz_emit(out, cap, &pos, hsfz_engine_diesel() ? "Diesel engine unit: the flap command is MG1 only, nothing sent."
+                                                       : "Engine unit not in the MG1 list: nothing sent.");
+        close(fd); return -1; }
 
     unsigned nrc = 0;
     unsigned char rep[16];

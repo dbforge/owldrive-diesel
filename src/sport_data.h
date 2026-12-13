@@ -12,7 +12,9 @@
  *   speed     OBD 01 0D (km/h) -> longitudinal g from the speed change over a fixed 250 ms window (coarse;
  *             the real chassis-sensor value is a CDS property whose format is not verified yet).
  * Same DIDs + scalings as tuning_data.c (SGBD-grounded, car-proven for 4205/5717/4000). Integer-only,
- * literal divisors only. Session peaks are tracked here and cleared when *reset changes. */
+ * literal divisors only. Session peaks are tracked here and cleared when *reset changes.
+ * Diesel (hsfz_engine_diesel(), e.g. B57 in the M550d): rpm 01 0C, torque 01 62 x 01 63, oil temp 01 5C, boost
+ * hsfz_read_charge_hpa(); g from the speed change only (the DME acceleration values are MG1 identifiers). */
 #ifdef __cplusplus
 extern "C" {
 #endif

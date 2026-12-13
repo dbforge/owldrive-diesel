@@ -510,10 +510,29 @@ static const unsigned kKnownDme[] = { 0x0F26B4u };   /* DME8FF_R: MG1CS201, B58 
 static const struct { unsigned index; unsigned char cyl; } kFamilyDme[] = {
     {0x0F2426u, 4}, {0x0F2427u, 4}, {0x0F2428u, 6}, {0x0F242Au, 6}, {0x0F25A0u, 3}, {0x0F25A2u, 4}, {0x0F26B4u, 6}, {0x0F2930u, 6},
     {0x0F2460u, 8}, {0x0F242Cu, 8} };   /* V8: DME-88T0 (S63 / N63TU3) and DME-880 (N63); two units, 0x12 and 0x13 */
+static volatile int s_diesel = -1;   /* OBD 01 51 fuel type: 1 diesel, 0 other, -1 not answered yet */
 void hsfz_note_dme(int fd) {
     unsigned char b[8];
-    if (s_dme_index) return;
-    if (hsfz_read_did(fd, 0x12, 0xF150, b, sizeof b) >= 3) s_dme_index = ((unsigned)b[0] << 16) | ((unsigned)b[1] << 8) | b[2];
+    if (!s_dme_index && hsfz_read_did(fd, 0x12, 0xF150, b, sizeof b) >= 3) s_dme_index = ((unsigned)b[0] << 16) | ((unsigned)b[1] << 8) | b[2];
+    if (s_diesel < 0 && hsfz_read_obd(fd, 0x12, 0x51, b, 1) >= 1) s_diesel = b[0] == 0x04 || b[0] == 0x13 || b[0] == 0x17;   /* diesel, hybrid diesel, bifuel diesel */
+}
+int hsfz_engine_diesel(void) { return s_diesel == 1; }
+
+/* Charge pressure from standard OBD. The first source that answers is kept for the rest of the run. */
+static unsigned s_charge_pid;
+int hsfz_read_charge_hpa(int fd, unsigned ecu) {
+    static const unsigned char pids[] = { 0x70, 0x87, 0x0B };
+    unsigned char b[12]; unsigned i; int n, hpa;
+    for (i = 0; i < sizeof pids; ++i) {
+        if (s_charge_pid && pids[i] != s_charge_pid) continue;
+        n = hsfz_read_obd(fd, ecu, pids[i], b, sizeof b);
+        hpa = -1;
+        if (pids[i] == 0x70 && n >= 5 && (b[0] & 2u)) hpa = (int)(((unsigned)b[3] << 8 | b[4]) * 5u / 16u);   /* actual A, 1/32 kPa */
+        if (pids[i] == 0x87 && n >= 3 && (b[0] & 1u)) hpa = (int)(((unsigned)b[1] << 8 | b[2]) * 5u / 16u);   /* sensor A, 1/32 kPa */
+        if (pids[i] == 0x0B && n >= 1)                hpa = (int)b[0] * 10;                                   /* kPa */
+        if (hpa >= 0) { s_charge_pid = pids[i]; return hpa; }
+    }
+    return -1;
 }
 unsigned hsfz_dme_index(void) { return s_dme_index; }
 int hsfz_dme_verified(void) {
