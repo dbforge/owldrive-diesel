@@ -50,6 +50,7 @@
 
 | Version | In short | On the car |
 | --- | --- | --- |
+| **v2.34** | Track Owl (menu page): new look, moving instrument tapes instead of the eight tiles | not yet tested |
 | **v2.33** | Installer only: the cable-free link test no longer reports a failure on a working car | installer change |
 | **v2.32** | Fix: Track Owl (menu page), Configure gauges: the Change buttons did nothing | not yet tested |
 | **v2.31** | One boost reading in every app (Track Owl and Engine Owl now match Sport Owl) | not yet tested |
@@ -99,16 +100,18 @@ The bars start at 40 psi, 700 Nm and 600 hp and move to a larger scale when your
 
 ### Track Owl
 
-Eight gauges, and you choose what each one shows, from boost to engine oil temperature. Peak marks and six colours.
+You choose what each gauge shows, from boost to engine oil temperature. The full-screen version has eight round
+gauges with peak marks. The menu page (from v2.34) shows an engine speed tape and seven moving value tapes that turn
+blue while a temperature is cold and red when a value is too high. Six colours in both.
 
 <table>
   <tr>
     <td width="50%"><img src="docs/img/car-track.jpg" alt="Track Owl, full screen, in the car"></td>
-    <td width="50%"><img src="docs/img/menu-track.jpg" alt="Track Owl, menu page, in the car"></td>
+    <td width="50%"><img src="docs/img/menu-track-tapes.png" alt="Track Owl, menu page, in the HMI emulator"></td>
   </tr>
   <tr>
     <td align="center">Full screen</td>
-    <td align="center">Menu page</td>
+    <td align="center">Menu page (v2.34, picture from the HMI emulator)</td>
   </tr>
 </table>
 
@@ -266,7 +269,7 @@ Not on the list:
 | Oil temperature and pressure, air mass, xDrive torque values while driving | Proven |
 | The installer | Proven |
 | Everything up to v2.28, including touch and the rear-wheel drive switch of xDrive Owl (with the ENET cable) | Proven |
-| v2.29 to v2.32: the rear-wheel drive switch without the ENET cable, live pages during a short silence, one boost reading | Tested against simulated control units, not yet confirmed on the road |
+| v2.29 to v2.34: the rear-wheel drive switch without the ENET cable, live pages during a short silence, one boost reading, the new Track Owl menu page | Tested against simulated control units, not yet confirmed on the road |
 | Any other engine unit, a four-cylinder, a car without xDrive | Not tested on a car |
 
 Apps that can send a command to the car, only when you press their button and confirm: xDrive Owl and Exhaust Owl.

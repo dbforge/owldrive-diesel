@@ -6,6 +6,24 @@ their own (v1.xx). Newest first.
 **Tested on the car** means the development car (BMW G30, NBT Evo iDrive 6, MG1CS201) ran that build.
 Everything marked **not yet tested on the car** passed the host tests only, or the host tests and the HMI emulator.
 
+## v2.34 — 2026-12-13 · not yet tested on the car
+
+- **Track Owl (menu page) has a new look: instrument tapes.** One engine speed tape runs across the top and
+  seven value tapes stand below it. The scale moves behind a fixed window that shows the number, like the
+  tapes of an aircraft display. You still choose what each of the seven shows (Configure gauges) from the same
+  17 values. The eight tiles are gone.
+- **Cold and hot at a glance.** A window turns blue while a temperature is below its working range and red
+  above it: engine oil 70 to 125 °C, coolant 70 to 115 °C, gearbox oil 60 to 110 °C. The engine speed window
+  turns red above 6500 rpm.
+- **Six frame colours:** Amber, Green, Cyan, Magenta, Purple, White. Red, orange and blue are no longer
+  offered because they now carry a meaning. The colour is now remembered (before, it went back to the first
+  colour at every start). The gauge choice starts fresh with this version.
+- The moving numbers use a head-unit function this project has not used before. It works in the HMI
+  emulator; on a real head unit it is unproven. If the numbers on the tapes stay still or the page feels
+  slow, please open an issue with your software version.
+- The full-screen Track Owl and the other apps are unchanged and only carry the new version number.
+- Installer: the link test uses a randomly named temporary file on the head unit (hardening of the v2.33 test).
+
 ## v2.33 — 2026-12-12 · installer only
 
 - **The installer's cable-free link test reported "Permission denied" and "tunnel did not come up" on cars where

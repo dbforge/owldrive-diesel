@@ -52,7 +52,7 @@ app_sources() {
     MHDMapSwitch)  CPP=libMHDMapSwitch.cpp;  CS="hsfz_core.c mhd_map.c";;
     LaunchOwl)    CPP=libLaunchOwl.cpp;    CS="hsfz_core.c launch_data.c launch_timer.c";;
     EngineOwl)    CPP=libEngineOwl.cpp;    CS="hsfz_core.c engine_data.c engine_dial_render.c engine_dial_tables.c gauge_prefs.c";;
-    TrackOwl)     CPP=libTrackOwl.cpp;     CS="hsfz_core.c trackdeck_data.c trackdial_render.c trackdial_tables.c gauge_prefs.c";;
+    TrackOwl)     CPP=libTrackOwl.cpp;     CS="hsfz_core.c trackdeck_data.c trackdial_render.c trackdial_tables.c gauge_prefs.c track_tape.c";;
     SportOwl)     CPP=libSportOwl.cpp;     CS="hsfz_core.c sport_data.c";;
     # V2 full-screen line (the project notes): same data layers as the pilot + fs_session.h; needs fsrender beside it
     SportOwlFS)   CPP=libSportOwlFS.cpp;   CS="hsfz_core.c sport_data.c";;
@@ -62,6 +62,7 @@ app_sources() {
     TrackOwlFS)   CPP=libTrackOwlFS.cpp;   CS="hsfz_core.c trackdeck_data.c trackdial_render.c trackdial_tables.c gauge_prefs.c";;
     EngineOwlFS)  CPP=libEngineOwlFS.cpp;  CS="hsfz_core.c engine_data.c engine_dial_render.c engine_dial_tables.c gauge_prefs.c";;
     Calibration)   CPP=libCalibration.cpp;   CS="";;
+    TapeProbe)     CPP=libTapeProbe.cpp;     CS="";;   # emulator-only test plugin, never staged or shipped
     LayoutProbe)   CPP=libLayoutProbe.cpp;   CS="";;   # dev-only (emulator), not in ALL
     HeadlightAim)  CPP=libHeadlightAim.cpp;  CS="hsfz_core.c headlight_hsfz.c";;
     *) echo "unknown app: $1" >&2; return 1;;

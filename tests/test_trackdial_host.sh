@@ -15,5 +15,11 @@ LOG="$A/tests/out/_trackdial_host.txt"
     -o "$OUT/gauge-prefs-test"
   echo "gcc rc=$?"
   if [ -x "$OUT/gauge-prefs-test" ]; then echo "=== run gauge_prefs ==="; "$OUT/gauge-prefs-test"; echo "test rc=$?"; fi
+  echo "=== compile track_tape test (gcc) ==="
+  gcc -O2 -std=gnu11 -Wall -I "$A/src" \
+    "$A/src/track_tape.c" "$A/src/track_tape_test_main.c" \
+    -o "$OUT/track-tape-test"
+  echo "gcc rc=$?"
+  if [ -x "$OUT/track-tape-test" ]; then echo "=== run track_tape ==="; "$OUT/track-tape-test"; echo "test rc=$?"; else echo "test rc=1"; fi
 } > "$LOG" 2>&1
 echo "WROTE $LOG"

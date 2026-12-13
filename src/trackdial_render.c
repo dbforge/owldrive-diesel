@@ -45,3 +45,13 @@ int trackdial_compute(const track_frame *f, unsigned i, unsigned *step, char *tx
     td_fmt(txt, cap, raw, i);
     return 1;
 }
+
+/* Raw value of catalogue entry i (unit as in td_raw above) for pages that draw it themselves (menu-page Track Owl
+ * tapes, 2026-12-13). Returns 1 when the value is fresh. */
+int trackdial_raw(const track_frame *f, unsigned i, long *raw) {
+    *raw = 0;
+    if (i >= (unsigned)TD_CAT) return 0;
+    if (!(f->connected && (f->valid & (1u << td_bit[i])))) return 0;
+    *raw = td_raw(f, i);
+    return 1;
+}
