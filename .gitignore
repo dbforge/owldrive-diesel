@@ -6,3 +6,5 @@ installer/.venv/
 installer/dist/
 build/docker/
 work/hu_libs/
+build/package/
+work/ID6_apps_prerelease/

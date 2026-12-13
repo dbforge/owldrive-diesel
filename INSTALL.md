@@ -95,6 +95,32 @@ python deck_installer.py
 
 These are terminal commands. Typed at Python's own `>>>` prompt they give "SyntaxError: invalid syntax".
 
+## Selbst bauen und per SSH installieren (Diesel-/deutsche Version)
+
+Voraussetzungen: Docker, Python 3, ENET-Kabel, SSH auf der Headunit freigeschaltet (Bavarian SSH Client; die Sperre
+kommt nach jedem Neustart der Headunit wieder). Einmalig das Compiler-Image bauen (dauert ca. 30 Minuten):
+
+```sh
+git clone https://github.com/luka-dev/qnx65-armv7-toolchain
+cd qnx65-armv7-toolchain && ./host-scripts/qnx-run.sh build 4.9
+```
+
+Dann im Projektordner:
+
+```sh
+bash tools/owl_deploy.sh setup        # einmalig: Python-Umgebung für den SSH-Installer
+bash tools/owl_deploy.sh fetch-libs   # BMWs Framework-Bibliotheken von der Headunit lesen (ändert nichts)
+bash tools/owl_deploy.sh build        # alle Apps für die Headunit kompilieren
+bash tools/owl_deploy.sh package      # App-Ordner unter build/package zusammenstellen
+bash tools/owl_deploy.sh check        # Sicherheitsprüfung + Vorschau, schreibt nichts
+bash tools/owl_deploy.sh install      # installieren, danach iDrive neu starten (Lautstärkeknopf halten)
+```
+
+`install` installiert ohne Angabe die Diesel-Auswahl (Sport, Track, xDrive, Health jeweils Menü + Vollbild, Launch und
+Tuning Owl für die Abfrage-Seite). Andere Auswahl: `install --apps SportOwl,TrackOwlFS`. Andere Headunit-Adresse:
+`--head 169.254.x.x`; mehrere 169.254-Netzwerkadapter am Rechner: `--bind <eigene 169.254-Adresse>`.
+Entfernen: `installer/.venv/bin/python installer/car_install.py --remove SportOwl`.
+
 ## If something goes wrong
 
 | What you see | What to do |
