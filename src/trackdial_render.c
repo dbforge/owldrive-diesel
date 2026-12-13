@@ -2,21 +2,23 @@
  * track_frame field + validity bit per CATALOG sensor (TD_CAT = 17); the literal-divisor step/format math
  * is in the GENERATED trackdial_tables.c (build/gauge_dial_gen.py). Integer-only. The plugin calls
  * compute() with a CATALOG index (the sensor the user assigned to a tile), not a tile index. Catalog order =
- * TD_NAMES: BOOST,RPM,SPEED,OILPRESS,COOLANT,TRANS,INTAKE,AFR,RAIL,LOAD,THROTTLE,TIMING,G FORCE,FUEL ST,FUEL LT,PEAK BOOST,OIL TEMP. */
+ * TD_NAMES: BOOST,RPM,SPEED,OILPRESS,COOLANT,TRANS,INTAKE,AFR,RAIL,LOAD,THROTTLE,TIMING,G FORCE,FUEL ST,FUEL LT,PEAK BOOST,OIL TEMP.
+ * German units (units_de.h): boost in mbar (shown as bar), AFR as milli-lambda. */
 #include "trackdial_render.h"
 #include "trackdial_tables.h"
+#include "units_de.h"
 #include <stdio.h>
 
 static long td_raw(const track_frame *f, unsigned i) {
     switch (i) {
-        case 0:  return (long)f->boost_cpsi;   /* BOOST (centi-psi) */
+        case 0:  return (long)de_mbar_from_cpsi(f->boost_cpsi);   /* LADEDRUCK (mbar, gauge) */
         case 1:  return (long)f->rpm;          /* RPM */
         case 2:  return (long)f->speed_kph;    /* SPEED (km/h) */
         case 3:  return (long)f->oilp_cbar;    /* OIL PRESS (centi-bar) */
         case 4:  return (long)f->cool_dC;      /* COOLANT (deci-C) */
         case 5:  return (long)f->trans_dC;     /* TRANS (deci-C) */
         case 6:  return (long)f->iat_dC;       /* INTAKE (deci-C) */
-        case 7:  return (long)f->afr_x100;     /* AFR (x100) */
+        case 7:  return (long)f->afr_x100 * 100 / 147;   /* LAMBDA (milli-lambda = AFR x100 / 14.7) */
         case 8:  return (long)f->rail_cbar;    /* RAIL (centi-bar) */
         case 9:  return (long)f->load_pct_x10; /* LOAD (deci-%) */
         case 10: return (long)f->tps_pct_x10;  /* THROTTLE (deci-%) */
@@ -25,7 +27,7 @@ static long td_raw(const track_frame *f, unsigned i) {
         case 13: return (long)f->stft_pct_x10; /* FUEL ST (deci-%) */
         case 14: return (long)f->ltft_pct_x10; /* FUEL LT (deci-%) */
         case 16: return (long)f->oilt_dC;      /* OIL TEMP (deci-C) */
-        default: return (long)f->boost_peak_cpsi; /* 15 PEAK BOOST (centi-psi, session) */
+        default: return (long)de_mbar_from_cpsi(f->boost_peak_cpsi); /* 15 MAX. LADEDRUCK (mbar, session) */
     }
 }
 static const unsigned td_bit[TD_CAT] = {

@@ -28,7 +28,8 @@ void fs_disc(fs_buf *b, int cx, int cy, int r, unsigned rgb, int alpha);        
 void fs_ring(fs_buf *b, int cx, int cy, int r, int thick, int a0, int a1, unsigned rgb);
 void fs_line(fs_buf *b, int x0, int y0, int x1, int y1, int thick, unsigned rgb);   /* any direction */
 void fs_image(fs_buf *b, int x, int y, const fs_img *im);                           /* alpha blit, 1:1 */
-/* Text in Latin-1 (degree sign = \260, middle dot = \267). y = baseline. Returns the drawn width. */
+/* Text in Latin-1 (degree sign = \260, middle dot = \267, \304 \326 \334 \344 \366 \374 \337 = Ä Ö Ü ä ö ü ß).
+ * y = baseline. Returns the drawn width. */
 int fs_text(fs_buf *b, int x, int y, const char *s, int size, unsigned rgb, int align);
 int fs_text_w(const char *s, int size);
 /* point on a circle: angle in degrees clockwise from 12 o'clock; integer result */

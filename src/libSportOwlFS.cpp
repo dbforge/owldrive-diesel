@@ -8,6 +8,7 @@
 #include "sport_data.h"
 #include "fs_session.h"
 #include "hsfz_core.h"     /* hsfz_dme_verified */
+#include "units_de.h"
 #include <pthread.h>
 #include <signal.h>
 #include <stdio.h>
@@ -34,7 +35,7 @@ class SportOwlFS : public bmw::PluginApp {
     pthread_t tid_;
     bool active_, visible_;
     int gLong_, gLat_;
-    unsigned char scale_[3];             /* bar size steps: boost, torque, power (grow with the car, scales.prefs) */
+    unsigned char scale_[3];             /* bar size steps: boost, torque, power (grow with the car, scales2.prefs) */
     volatile sig_atomic_t cancel_, resetReq_;
     sport_frame frame_;
     unsigned generation_, seq_;
@@ -71,31 +72,32 @@ class SportOwlFS : public bmw::PluginApp {
         }
         st.magic = FS_MAGIC; st.app = FS_APP_SPORT; st.focus = 0; st.seq = ++seq_;
         st.flags = (f.connected ? FS_FLAG_LIVE : 0) | (hsfz_dme_verified() == 0 ? FS_FLAG_UNVERIFIED : 0) | (hsfz_dme_verified() == 2 ? FS_FLAG_FAMILY : 0);
-        st.n[0] = f.boost_cpsi; st.n[1] = f.oilt_C; st.n[2] = f.torque_Nm; st.n[3] = f.hp;
+        const int cbar = de_mbar_from_cpsi(f.boost_cpsi) / 10, cbarPk = de_mbar_from_cpsi(f.boost_peak_cpsi) / 10;   /* bar x100 */
+        const int ps = de_ps_from_hp(f.hp), psPk = de_ps_from_hp(f.hp_peak);
+        st.n[0] = cbar; st.n[1] = f.oilt_C; st.n[2] = f.torque_Nm; st.n[3] = ps;
         gLong_ += (f.long_mg - gLong_) * 2 / 5; gLat_ += (f.lat_mg - gLat_) * 2 / 5;    /* ease toward the new value each 60 ms frame */
         st.n[4] = gLong_; st.n[5] = gLat_;
-        st.n[6] = f.boost_peak_cpsi; st.n[7] = f.oilt_peak_C; st.n[8] = f.torque_peak_Nm; st.n[9] = f.hp_peak;
+        st.n[6] = cbarPk; st.n[7] = f.oilt_peak_C; st.n[8] = f.torque_peak_Nm; st.n[9] = psPk;
         st.n[10] = f.g_peak_mg; st.n[11] = v;
-        { static const int kBoost[3] = {40, 50, 60}, kTq[5] = {700, 800, 1000, 1200, 1400}, kHp[5] = {600, 800, 1000, 1200, 1400};
+        { static const int kBoost[3] = {25, 30, 40}, kTq[5] = {700, 800, 1000, 1200, 1400}, kPs[5] = {600, 800, 1000, 1200, 1400};   /* bar x10, Nm, PS */
           bool grew = false;                         /* a value above the bar: next size, and remember it for this car */
           if (f.connected) {
-              while (scale_[0] < 2 && f.boost_cpsi > kBoost[scale_[0]] * 100) { ++scale_[0]; grew = true; }
+              while (scale_[0] < 2 && cbar > kBoost[scale_[0]] * 10) { ++scale_[0]; grew = true; }
               while (scale_[1] < 4 && f.torque_Nm > kTq[scale_[1]]) { ++scale_[1]; grew = true; }
-              while (scale_[2] < 4 && f.hp > kHp[scale_[2]]) { ++scale_[2]; grew = true; }
+              while (scale_[2] < 4 && ps > kPs[scale_[2]]) { ++scale_[2]; grew = true; }
           }
           if (grew) saveScales();
-          st.n[12] = kBoost[scale_[0]]; st.n[13] = kTq[scale_[1]]; st.n[14] = kHp[scale_[2]]; }
+          st.n[12] = kBoost[scale_[0]]; st.n[13] = kTq[scale_[1]]; st.n[14] = kPs[scale_[2]]; }
         session_.send(kRoot, st);                    /* full-screen page; false = renderer not available */
 
         /* plain fallback page (always kept current) */
         char b[96];
-        if (!f.connected) { text(0u, "Gateway: connecting..."); text(1u, ""); text(2u, ""); return; }
-        { int c = f.boost_cpsi, a = c < 0 ? -c : c;
-          snprintf(b, sizeof b, "Boost %s%d.%d psi    Oil %d C", c < 0 ? "-" : "", a / 100, (a / 10) % 10, f.oilt_C); text(0u, b); }
-        snprintf(b, sizeof b, "Torque %d Nm    Power %d hp", f.torque_Nm, f.hp); text(1u, b);
-        { int g = f.long_mg, a = g < 0 ? -g : g;
-          snprintf(b, sizeof b, "G %s%d.%02d    peak %d.%02d", g < 0 ? "-" : "", a / 1000, (a / 10) % 100,
-                   f.g_peak_mg / 1000, (f.g_peak_mg / 10) % 100); text(2u, b); }
+        if (!f.connected) { text(0u, "Gateway: verbinde ..."); text(1u, ""); text(2u, ""); return; }
+        { char v[16]; de_fixed(v, sizeof v, cbar, 2);
+          snprintf(b, sizeof b, "Ladedruck %s bar    \326l %d \260C", v, f.oilt_C); text(0u, b); }
+        snprintf(b, sizeof b, "Drehmoment %d Nm    Leistung %d PS", f.torque_Nm, ps); text(1u, b);
+        { char v[16], pk[16]; de_fixed(v, sizeof v, f.long_mg / 10, 2); de_fixed(pk, sizeof pk, f.g_peak_mg / 10, 2);
+          snprintf(b, sizeof b, "L\344ngs %s g    Max %s g", v, pk); text(2u, b); }
     }
 
     void loadScales() {
@@ -159,7 +161,7 @@ public:
         a.m_exec = &Action::execImpl<SportOwlFS, &SportOwlFS::onVis>;      addHandler(100u, 1u, a);   /* event 1 = page really entered (focus); event 11 is only the menu preview (car 2026-12-04) */
         memset(&frame_, 0, sizeof frame_); memset(txt_, 0, sizeof txt_);
         resetReq_ = 0; visible_ = false; loadScales();
-        text(0u, "Sport Owl FS: open to start.");
+        text(0u, "Sport Owl FS: zum Starten \366ffnen.");
         return true;                                  /* nothing runs until the page is visible */
     }
 

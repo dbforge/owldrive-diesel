@@ -355,10 +355,10 @@ int tuning_debug_report(const char *host, unsigned port, char *out, unsigned cap
     hsfz_set_cancel(running);
     if (out && cap) out[0] = 0;
     fd = hsfz_connect(host, port);
-    if (fd < 0) { hsfz_emit(out, cap, &pos, "Gateway unavailable.\n"); return -1; }
-    hsfz_emit(out, cap, &pos, "DID probe (read-only) - reply / NRC per channel:\n");
+    if (fd < 0) { hsfz_emit(out, cap, &pos, "Diagnose-Gateway nicht erreichbar.\n"); return -1; }
+    hsfz_emit(out, cap, &pos, "Steuerger\344te-Abfrage (nur lesen) - Antwort / NRC je Kanal:\n");
     hsfz_note_dme(fd);
-    hsfz_emit(out, cap, &pos, "engine unit id %06X %s\n", hsfz_dme_index(), hsfz_dme_verified() == 1 ? "(verified)" : hsfz_dme_verified() == 2 ? "(file-checked)" : hsfz_dme_verified() == 0 ? "(NOT verified)" : "(no answer)");
+    hsfz_emit(out, cap, &pos, "Motorsteuerger\344t %06X %s\n", hsfz_dme_index(), hsfz_dme_verified() == 1 ? "(gepr\374ft)" : hsfz_dme_verified() == 2 ? "(per Datei gepr\374ft)" : hsfz_dme_verified() == 0 ? "(NICHT gepr\374ft)" : "(keine Antwort)");
     dbg_one(fd, 0, 0x4000, "blk-4000", out, cap, &pos);
     if (hsfz_dme_cylinders() == 8 || hsfz_dme_verified() == 0) {   /* V8 or an engine unit not in the list: is there a second unit? */
         dbg_ecu = DME2;
@@ -417,6 +417,6 @@ int tuning_debug_report(const char *host, unsigned port, char *out, unsigned cap
     dbg_one(fd, 1, 0x33,   "baro",     out, cap, &pos);
     dbg_one(fd, 1, 0x0C,   "rpm-obd",  out, cap, &pos);
     close(fd);
-    hsfz_emit(out, cap, &pos, "OK=positive reply+bytes. NRC=refused. Read-only probe.\n");
+    hsfz_emit(out, cap, &pos, "OK = positive Antwort + Bytes. NRC = abgelehnt. Nur lesend.\n");
     return 0;
 }

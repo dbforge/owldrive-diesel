@@ -6,6 +6,17 @@ their own (v1.xx). Newest first.
 **Tested on the car** means the development car (BMW G30, NBT Evo iDrive 6, MG1CS201) ran that build.
 Everything marked **not yet tested on the car** passed the host tests only, or the host tests and the HMI emulator.
 
+## Unreleased — Deutsch · not yet tested on the car
+
+- **Alle Apps auf Deutsch**, Menü-Seiten und Vollbild: Texte, Menüs, Bestätigungsdialoge und Bilder mit Text.
+- **Deutsche Einheiten:** Ladedruck in bar (relativ), Leistung in PS, °C, Zündwinkel in °KW, Drehzahl in 1/min,
+  Lambda statt AFR, Dezimalkomma. Die Datenschichten rechnen intern unverändert; umgerechnet wird in der Anzeige
+  (`src/units_de.h`). Neue Skalen: Sport-Balken 2,0 / 2,5 / 3,0 bar (Vollbild 2,5 / 3,0 / 4,0) und bis 1400 PS.
+  Track Owl: Rotbereich und Schaltpunkt ab 4500 1/min, Raildruck bis 2500 bar.
+- **Vollbild-Schrift mit Umlauten** (`tools/fs_font_umlauts.py`).
+- **DDS-Logo entfernt** (Bild 59990 und `fs_img_logo.c`); der App-Name steht am linken Rand.
+- Launch Owl: km/h-Messungen zuerst und als Standard.
+
 ## Unreleased — diesel (B57, M550d) · not yet tested on the car
 
 - **Sport Owl and Track Owl on a diesel.** When the engine unit reports diesel fuel (OBD 01 51), both apps read

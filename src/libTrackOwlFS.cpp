@@ -31,7 +31,7 @@ extern "C" void *trackdialfs_thread(void *arg) {
     delete c;
     return 0;
 }
-/* "18.4 psi" -> "18.4|psi" (the renderer draws value and unit separately) */
+/* "1,27 bar" -> "1,27|bar" (the renderer draws value and unit separately) */
 void valunit(char *dst, const char *txt) {
     unsigned i = 0;
     for (; txt[i] && i + 1 < (unsigned)FS_SLEN; ++i) dst[i] = txt[i] == ' ' ? '|' : txt[i];
@@ -83,7 +83,7 @@ class TrackOwlFS : public bmw::PluginApp {
         }
         st.page = (unsigned short)page_; st.focus = (short)focus_; st.n[120] = cursor_; st.n[121] = colour_;
         session_.send(kRoot, st);
-        if (!f.connected) text(0u, "Gateway: connecting...");
+        if (!f.connected) text(0u, "Gateway: verbinde ...");
     }
     bool startPoller() {
         if (active_) return true;
@@ -152,7 +152,7 @@ public:
         a.m_exec = &Action::execImpl<TrackOwlFS, &TrackOwlFS::onVis>;      addHandler(100u, 1u, a);   /* event 1 = page really entered (focus); event 11 is only the menu preview (car 2026-12-04) */
         memset(&frame_, 0, sizeof frame_); memset(txt_, 0, sizeof txt_);
         resetReq_ = 0; visible_ = false; page_ = 0; focus_ = 0; cursor_ = 0;
-        text(0u, "Track Owl FS: open to start.");
+        text(0u, "Track Owl FS: zum Starten \366ffnen.");
         return true;
     }
     virtual bool invokeDataUpdate(unsigned key, const bmw::Parcel &data) {

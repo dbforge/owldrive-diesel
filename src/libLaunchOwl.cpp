@@ -32,10 +32,10 @@ const char kPrefsFile[] = "/var/opt/hmi/data/ID5/launchdeck.prefs";   /* OUTSIDE
 
 const char *modeName(int m) {
     switch (m) {
-        case LT_0_100:   return "0 - 100 KM/H";
-        case LT_100_200: return "100 - 200 KM/H";
-        case LT_0_60:    return "0 - 60 MPH";
-        case LT_60_130:  return "60 - 130 MPH";
+        case LT_0_100:   return "0 - 100 km/h";
+        case LT_100_200: return "100 - 200 km/h";
+        case LT_0_60:    return "0 - 60 mph";
+        case LT_60_130:  return "60 - 130 mph";
         default:         return "";
     }
 }
@@ -98,27 +98,27 @@ class LaunchOwl : public bmw::PluginApp {
 
         /* ---- status line ---- */
         if (!f.connected) {
-            set(50u, "Gateway: connecting...  (plug ENET into OBD for live speed)");
+            set(50u, "Gateway: Verbinde ...  (ENET-Kabel am OBD-Anschluss f\374r Live-Tempo)");
         } else {
             switch (f.state) {
                 case LT_ARMED:
-                    if (isStanding(m)) snprintf(b, sizeof b, "READY  -  launch from a standstill");
-                    else               snprintf(b, sizeof b, "READY  -  accelerate up through the start speed");
+                    if (isStanding(m)) snprintf(b, sizeof b, "BEREIT  -  aus dem Stand losfahren");
+                    else               snprintf(b, sizeof b, "BEREIT  -  durch die Startgeschwindigkeit beschleunigen");
                     break;
                 case LT_RUNNING:
-                    snprintf(b, sizeof b, "RUNNING   %d%%", f.bar_permille / 10);
+                    snprintf(b, sizeof b, "L\304UFT   %d %%", f.bar_permille / 10);
                     break;
                 case LT_DONE: {
                     char tt[16]; lt_format_seconds(f.elapsed_ms, tt, sizeof tt);
-                    snprintf(b, sizeof b, "%s   %s s", f.new_best ? "NEW BEST!" : "FINISHED", tt);
+                    snprintf(b, sizeof b, "%s   %s s", f.new_best ? "NEUE BESTZEIT!" : "FERTIG", tt);
                     break;
                 }
                 case LT_ABORTED:
-                    snprintf(b, sizeof b, "ABORTED  -  lift-off, stop, or 60 s timeout");
+                    snprintf(b, sizeof b, "ABGEBROCHEN  -  Gas weg, angehalten oder 60 s \374berschritten");
                     break;
                 default: /* LT_IDLE */
-                    if (isStanding(m)) snprintf(b, sizeof b, "Come to a standstill to arm");
-                    else               snprintf(b, sizeof b, "Slow below the start speed to arm");
+                    if (isStanding(m)) snprintf(b, sizeof b, "Zum Scharfschalten anhalten");
+                    else               snprintf(b, sizeof b, "Zum Scharfschalten unter die Startgeschwindigkeit verlangsamen");
                     break;
             }
             set(50u, b);
@@ -136,16 +136,16 @@ class LaunchOwl : public bmw::PluginApp {
         /* ---- records (this mode) ---- */
         { char bb[12], ll[12], pp[12];
           recfmt(bb, f.best_ms); recfmt(ll, f.last_ms); recfmt(pp, f.prev_ms);
-          snprintf(rec, sizeof rec, "BEST  %s      LAST  %s      PREV  %s", bb, ll, pp);
+          snprintf(rec, sizeof rec, "BESTZEIT  %s      LETZTE  %s      VORHERIGE  %s", bb, ll, pp);
           set(53u, rec); }
 
         /* ---- 30 mph / 48 km/h split (standing modes only) ---- */
         if (isStanding(m) && f.split_ms) {
             char ss[16]; lt_format_seconds(f.split_ms, ss, sizeof ss);
-            snprintf(b, sizeof b, "%s split:  %s s", isMetric(m) ? "48 km/h" : "30 mph", ss);
+            snprintf(b, sizeof b, "Zwischenzeit %s:  %s s", isMetric(m) ? "48 km/h" : "30 mph", ss);
             set(54u, b);
         } else {
-            set(54u, isMetric(m) ? "48 km/h split:  --" : "30 mph split:  --");
+            set(54u, isMetric(m) ? "Zwischenzeit 48 km/h:  --" : "Zwischenzeit 30 mph:  --");
         }
     }
 

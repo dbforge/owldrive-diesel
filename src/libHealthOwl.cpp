@@ -38,7 +38,7 @@ extern "C" void *health_thread(void *arg) {
     char buf[6144]; buf[0] = 0;   /* full-vehicle scan (23 ECUs) can be long if many faults are stored */
     int lock = gw_reserve();                 /* one diagnostic client at a time (coexist with other apps) */
     if (lock < 0) {
-        strncpy(buf, "Diagnostics busy. Try again.", sizeof buf - 1);
+        strncpy(buf, "Diagnose belegt. Bitte erneut versuchen.", sizeof buf - 1);
     } else {
         health_scan_mode(c->full);
         health_scan_run(c->host, c->port, buf, sizeof buf, c->cancel);
@@ -69,7 +69,7 @@ class HealthOwl : public bmw::PluginApp {
      * The report (23 ECUs) can be far longer than the on-screen label, and the label does not scroll,
      * so Prev/Next page through it. page_ is clamped to [0, pages-1]. */
     void showPage() {
-        if (!used_) { status("Primary scan: the main units. Full scan: all (read-only)."); return; }
+        if (!used_) { status("Schnelltest: die wichtigsten Steuerger\344te. Volltest: alle (nur lesen)."); return; }
         int total = 1, i;
         for (i = 0; i < (int)used_; ++i) if (result_[i] == '\n') ++total;
         int pages = (total + (LINES_PER_PAGE - 1)) / LINES_PER_PAGE;   /* literal divisor */
@@ -80,7 +80,7 @@ class HealthOwl : public bmw::PluginApp {
         int startLine = page_ * LINES_PER_PAGE, line = 0; size_t p = 0;
         while (p < used_ && line < startLine) { if (result_[p] == '\n') ++line; ++p; }
         char page[4096]; int pl = 0, shown = 0;
-        int h = snprintf(page, sizeof page, "-- page %d of %d --\n", page_ + 1, pages);
+        int h = snprintf(page, sizeof page, "-- Seite %d von %d --\n", page_ + 1, pages);
         if (h > 0) pl = h;
         while (p < used_ && shown < LINES_PER_PAGE && pl < (int)sizeof page - 1) {
             char ch = result_[p++];
@@ -129,9 +129,9 @@ class HealthOwl : public bmw::PluginApp {
         if (active_ || pipe_ >= 0) return true;              /* one scan at a time */
         ++generation_;
         int channel[2];
-        if (pipe(channel) < 0) { status("Could not start the scan."); return true; }
+        if (pipe(channel) < 0) { status("Test konnte nicht gestartet werden."); return true; }
         if (fcntl(channel[0], F_SETFL, O_NONBLOCK) < 0) {
-            close(channel[0]); close(channel[1]); status("Could not start the scan."); return true;
+            close(channel[0]); close(channel[1]); status("Test konnte nicht gestartet werden."); return true;
         }
         const DiagnosticGateway gw(kGatewayFile);
         ScanCtx *c = new ScanCtx; memset(c, 0, sizeof *c);
@@ -139,10 +139,10 @@ class HealthOwl : public bmw::PluginApp {
         strncpy(c->host, gw.host(), sizeof c->host - 1);
         c->port = kGatewayPort; c->writefd = channel[1]; cancel_ = 1; c->cancel = &cancel_;
         if (pthread_create(&tid_, 0, health_thread, c) != 0) {
-            delete c; close(channel[0]); close(channel[1]); status("Could not start the scan."); return true;
+            delete c; close(channel[0]); close(channel[1]); status("Test konnte nicht gestartet werden."); return true;
         }
         active_ = true; pipe_ = channel[0]; used_ = 0;
-        status("Scanning...");
+        status("Test l\344uft ...");
         postPoll();
         return true;
     }
@@ -165,7 +165,7 @@ public:
         { Action f; f.m_obj = this; f.m_exec = &Action::execImpl<HealthOwl, &HealthOwl::doFull>; addHandler(24u, f); }
         { Action p; p.m_obj = this; p.m_exec = &Action::execImpl<HealthOwl, &HealthOwl::doPrev>; addHandler(22u, p); }
         { Action nx; nx.m_obj = this; nx.m_exec = &Action::execImpl<HealthOwl, &HealthOwl::doNext>; addHandler(23u, nx); }
-        status("Primary scan: the main units. Full scan: all (read-only).");
+        status("Schnelltest: die wichtigsten Steuerger\344te. Volltest: alle (nur lesen).");
         return true;
     }
 
@@ -182,7 +182,7 @@ public:
                 result_[used_] = 0;
                 wrapReport();
                 page_ = 0;
-                if (used_) showPage(); else status("No result from the scan.");
+                if (used_) showPage(); else status("Kein Ergebnis vom Test.");
                 close(pipe_); pipe_ = -1; joinWorker();
                 return true;
             }

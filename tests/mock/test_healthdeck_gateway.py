@@ -95,7 +95,7 @@ def run(extra):
     ASKED.clear()
     threading.Thread(target=gw, daemon=True).start()
     r = subprocess.run([BIN, "--host", "127.0.0.1", "--port", str(port)] + extra,
-                       capture_output=True, text=True, timeout=20)
+                       capture_output=True, text=True, encoding="latin-1", timeout=20)
     out = r.stdout or ""
     srv.close()
     return out, set(ASKED)
@@ -109,27 +109,27 @@ def main():
     print("---- report ----\n" + out.strip() + "\n----------------")
 
     checks = [
-        ("DME 2 codes, # mark", "# Engine (DME): 2 codes" in out),
+        ("DME 2 codes, # mark", "# Motor (DME): 2 Fehler" in out),
         ("code 123456",    "123456 st2F" in out),
         ("code 112233",    "112233 st2F" in out),
-        ("clean EGS hidden",   "Trans (EGS): 0 codes" not in out and "0 codes" not in out),
+        ("clean EGS hidden",   "Getriebe (EGS)" not in out.split("Steuergeräte-Kennung")[0] and ": 0 Fehler" not in out),
         ("silent ECUs hidden", "read refused" not in out and "no response" not in out),
-        ("summary line",   out.startswith("Scanned  8 ECUs:  1 with faults,")),   # the seven that answer + the one that refuses; absent units are not counted on a first scan
+        ("summary line",   out.startswith("Geprüft:  8 SG,  1 mit Fehlern,")),   # the seven that answer + the one that refuses; absent units are not counted on a first scan
         ("summary adds up", (lambda m: m is not None and int(m.group(1)) == 6 and int(m.group(2)) == 1)(
-            re.search(r"faults, +(\d+) clean, +(\d+) no answer", out))),
-        ("a unit that refuses the read counts as fitted (no answer), absent ones do not", "1 no answer" in out),
-        ("first-scan note", "first scan: checked which units this car has" in out),
-        ("readiness",      "Readiness: MIL off" in out and "ready 4/5" in out),
-        ("readiness 0DTC", "0 stored DTCs" in out),
-        ("freeze DTC",     "Freeze-frame @ P0300" in out),
-        ("freeze RPM",     "RPM 850" in out),
-        ("freeze coolant", "Coolant 50 C" in out),
-        ("freeze load",    "Load 20 %" in out),
-        ("VIN",            "VIN: WBA00000000000000" in out),
-        ("ident header",   "ECU identity" in out),
-        ("DME P/N + SW",   "# Engine (DME): P/N=8692339 SW=0074" in out),
-        ("silent ident hidden", "P/N=? SW=?" not in out),
-        ("brake pads",     "Brake pads: front OK, rear WORN" in out),
+            re.search(r"Fehlern, +(\d+) fehlerfrei, +(\d+) ohne Antwort", out))),
+        ("a unit that refuses the read counts as fitted (no answer), absent ones do not", " 1 ohne Antwort" in out),
+        ("first-scan note", "erster Test: verbaute Steuergeräte ermittelt" in out),
+        ("readiness",      "Bereitschaft: MIL aus" in out and "bereit 4/5" in out),
+        ("readiness 0DTC", "0 OBD-Fehler gespeichert" in out),
+        ("freeze DTC",     "Umgebungsdaten zu P0300" in out),
+        ("freeze RPM",     "Drehzahl 850 1/min" in out),
+        ("freeze coolant", "Kühlmittel 50 °C" in out),
+        ("freeze load",    "Last 20 %" in out),
+        ("VIN",            "FIN: WBA00000000000000" in out),
+        ("ident header",   "Steuergeräte-Kennung" in out),
+        ("DME P/N + SW",   "# Motor (DME): TNr=8692339 SW=0074" in out),
+        ("silent ident hidden", "TNr=? SW=?" not in out),
+        ("brake pads",     "Bremsbeläge: vorn OK, hinten VERSCHLISSEN" in out),
     ]
     PRIMARY = {0x12, 0x13, 0x18, 0x29, 0x40, 0x01, 0x30, 0x19, 0x60, 0x10, 0x5E, 0x07}
     ORDER = [0x12, 0x18, 0x29, 0x40, 0x01, 0x30, 0x19, 0x60, 0x10, 0x5E, 0x07, 0x13]   # engine unit 2 last (2026-12-09)
@@ -138,11 +138,11 @@ def main():
     pout, asked_primary = run(["--primary"])
     print("primary scan asked:", " ".join("%02X" % x for x in sorted(asked_primary)))
     checks += [
-        ("full scan line", "Full scan" in out),
+        ("full scan line", "Volltest" in out),
         ("full scan asks more than the primary units", len(asked_full) > 40),
-        ("primary scan line", "Primary scan" in pout),
+        ("primary scan line", "Schnelltest" in pout),
         ("primary scan asks exactly the twelve primary units", asked_primary == PRIMARY),
-        ("primary scan still finds the engine faults", "# Engine (DME): 2 codes" in pout),
+        ("primary scan still finds the engine faults", "# Motor (DME): 2 Fehler" in pout),
     ]
     fails = [n for n, ok in checks if not ok]
     for n, ok in checks:

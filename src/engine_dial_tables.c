@@ -2,8 +2,8 @@
 #include "engine_dial_tables.h"
 #include <stdio.h>
 
-const char *const ED_NAMES[ED_CAT] = {"RPM", "BOOST", "OIL TEMP", "OIL PRESS", "COOLANT", "INTAKE", "TIMING", "LAMBDA", "THROTTLE", "MAF", "TORQUE", "BATTERY"};
-const char *const ED_THEME_NAMES[ED_THEMES] = {"Orange", "Blue", "Green", "Red", "Cyan", "Amber"};
+const char *const ED_NAMES[ED_CAT] = {"DREHZAHL", "LADEDRUCK", "\326LTEMP.", "\326LDRUCK", "K\334HLMITTEL", "ANSAUGLUFT", "Z\334NDWINKEL", "LAMBDA", "DROSSELKLAPPE", "LUFTMASSE", "DREHMOMENT", "BATTERIE"};
+const char *const ED_THEME_NAMES[ED_THEMES] = {"Orange", "Blau", "Gr\374n", "Rot", "Cyan", "Bernstein"};
 const unsigned char ED_DEFAULTS[ED_TILES] = {0, 1, 2, 3, 4, 5, 6, 7};
 
 unsigned ed_step(long raw, unsigned i) {
@@ -26,18 +26,18 @@ unsigned ed_step(long raw, unsigned i) {
 
 void ed_fmt(char *b, unsigned cap, long raw, unsigned i) {
     switch (i) {
-    case 0: { long s = raw / 1; snprintf(b, cap, "%ld", s); return; }
-    case 1: { long s = raw / 1; snprintf(b, cap, "%ld kPa", s); return; }
-    case 2: { long s = raw / 1; snprintf(b, cap, "%ld C", s); return; }
-    case 3: { long s = raw * 10 / 1000; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld.%01ld bar", s < 0 ? "-" : "", a / 10, a % 10); return; }
-    case 4: { long s = raw / 10; snprintf(b, cap, "%ld C", s); return; }
-    case 5: { long s = raw / 10; snprintf(b, cap, "%ld C", s); return; }
-    case 6: { long s = raw * 10 / 10; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld.%01ld deg", s < 0 ? "-" : "", a / 10, a % 10); return; }
-    case 7: { long s = raw * 100 / 1000; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld.%02ld", s < 0 ? "-" : "", a / 100, a % 100); return; }
+    case 0: { long s = raw / 1; snprintf(b, cap, "%ld 1/min", s); return; }
+    case 1: { long s = raw - 101; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld,%02ld bar", s < 0 ? "-" : "", a / 100, a % 100); return; }   /* absolute kPa -> relative bar */
+    case 2: { long s = raw / 1; snprintf(b, cap, "%ld \260C", s); return; }
+    case 3: { long s = raw * 10 / 1000; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld,%01ld bar", s < 0 ? "-" : "", a / 10, a % 10); return; }
+    case 4: { long s = raw / 10; snprintf(b, cap, "%ld \260C", s); return; }
+    case 5: { long s = raw / 10; snprintf(b, cap, "%ld \260C", s); return; }
+    case 6: { long s = raw * 10 / 10; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld,%01ld \260KW", s < 0 ? "-" : "", a / 10, a % 10); return; }
+    case 7: { long s = raw * 100 / 1000; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld,%02ld", s < 0 ? "-" : "", a / 100, a % 100); return; }
     case 8: { long s = raw / 10; snprintf(b, cap, "%ld %%", s); return; }
     case 9: { long s = raw / 10; snprintf(b, cap, "%ld kg/h", s); return; }
     case 10: { long s = raw / 1; snprintf(b, cap, "%ld Nm", s); return; }
-    case 11: { long s = raw * 100 / 100; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld.%02ld V", s < 0 ? "-" : "", a / 100, a % 100); return; }
+    case 11: { long s = raw * 100 / 100; long a = s < 0 ? -s : s; snprintf(b, cap, "%s%ld,%02ld V", s < 0 ? "-" : "", a / 100, a % 100); return; }
     default: if (cap) b[0] = 0; return;
     }
 }

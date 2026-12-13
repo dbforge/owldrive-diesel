@@ -15,7 +15,7 @@
       <raAction id="45" />
     </actions>
     <models>
-      <imageIdModel id="996" imageId="59991" />     <!-- DDS Performance wordmark (build/brand_pilot.py) -->
+      <imageIdModel id="996" imageId="59991" />     <!-- owl symbol -->
       <raDataModel id="50" modelType="Richtext" />   <!-- status -->
       <raDataModel id="51" modelType="Richtext" />   <!-- big live time (hero) -->
       <raDataModel id="52" modelType="Richtext" />   <!-- current speed -->
@@ -32,7 +32,7 @@
           <button id="31" action="42" text="100-200 km/h" />
           <button id="32" action="43" text="0-60 mph" />
           <button id="33" action="44" text="60-130 mph" />
-          <button id="34" action="45" text="Clear records" />
+          <button id="34" action="45" text="Bestzeiten löschen" />
         </optionComponents>
         <components>
           <image id="200" model="60">

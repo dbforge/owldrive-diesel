@@ -102,14 +102,14 @@ static void scan_readiness(int fd, char *out, unsigned cap, unsigned *pos) {
     const unsigned char r[] = {0x01, 0x01}, pre[] = {0x41, 0x01};
     unsigned char rep[16]; unsigned nrc;
     int n = hsfz_exchange(fd, OBD, r, 2, pre, 2, rep, sizeof rep, 1200, &nrc);
-    if (n < 6) { hsfz_emit(out, cap, pos, "Readiness: n/a\n"); return; }
+    if (n < 6) { hsfz_emit(out, cap, pos, "Bereitschaft: k. A.\n"); return; }
     { unsigned A = rep[2], B = rep[3], C = rep[4], D = rep[5];
       unsigned cont_sup = B & 0x07u, cont_inc = ((B >> 4) & 0x07u) & cont_sup;   /* misfire/fuel/components */
       unsigned nonc_sup = C, nonc_inc = D & C;                                   /* catalyst/evap/O2/... */
       int sup = popcount8(cont_sup) + popcount8(nonc_sup);
       int inc = popcount8(cont_inc) + popcount8(nonc_inc);
-      hsfz_emit(out, cap, pos, "Readiness: MIL %s, %u stored DTC%s, monitors ready %d/%d\n",
-           (A & 0x80u) ? "ON" : "off", A & 0x7Fu, (A & 0x7Fu) == 1u ? "" : "s", sup - inc, sup);
+      hsfz_emit(out, cap, pos, "Bereitschaft: MIL %s, %u OBD-Fehler gespeichert, Pr\374fungen bereit %d/%d\n",
+           (A & 0x80u) ? "AN" : "aus", A & 0x7Fu, sup - inc, sup);
     }
 }
 
@@ -128,14 +128,14 @@ static void scan_freezeframe(int fd, char *out, unsigned cap, unsigned *pos) {
     static const char L[4] = {'P', 'C', 'B', 'U'};
     unsigned char d[4];
     int n = ff_pid(fd, 0x02, d, sizeof d);
-    if (n < 2 || (d[0] == 0 && d[1] == 0)) { hsfz_emit(out, cap, pos, "Freeze-frame: none\n"); return; }
-    hsfz_emit(out, cap, pos, "Freeze-frame @ %c%d%X%X%X:\n",
+    if (n < 2 || (d[0] == 0 && d[1] == 0)) { hsfz_emit(out, cap, pos, "Umgebungsdaten: keine\n"); return; }
+    hsfz_emit(out, cap, pos, "Umgebungsdaten zu %c%d%X%X%X:\n",
          L[(d[0] >> 6) & 3], (d[0] >> 4) & 3, d[0] & 0x0F, (d[1] >> 4) & 0x0F, d[1] & 0x0F);
     { unsigned char b[4];
-      if (ff_pid(fd, 0x0C, b, 2) >= 2) hsfz_emit(out, cap, pos, "  RPM %u\n", (unsigned)(((b[0] << 8) | b[1]) / 4));
-      if (ff_pid(fd, 0x0D, b, 1) >= 1) hsfz_emit(out, cap, pos, "  Speed %u km/h\n", (unsigned)b[0]);
-      if (ff_pid(fd, 0x05, b, 1) >= 1) hsfz_emit(out, cap, pos, "  Coolant %d C\n", (int)b[0] - 40);
-      if (ff_pid(fd, 0x04, b, 1) >= 1) hsfz_emit(out, cap, pos, "  Load %u %%\n", ((unsigned)b[0] * 25700u + 32768u) >> 16);   /* = b * 100 / 255 without a divide call (the compiler emitted __aeabi_uidiv for / 255) */
+      if (ff_pid(fd, 0x0C, b, 2) >= 2) hsfz_emit(out, cap, pos, "  Drehzahl %u 1/min\n", (unsigned)(((b[0] << 8) | b[1]) / 4));
+      if (ff_pid(fd, 0x0D, b, 1) >= 1) hsfz_emit(out, cap, pos, "  Tempo %u km/h\n", (unsigned)b[0]);
+      if (ff_pid(fd, 0x05, b, 1) >= 1) hsfz_emit(out, cap, pos, "  K\374hlmittel %d \260C\n", (int)b[0] - 40);
+      if (ff_pid(fd, 0x04, b, 1) >= 1) hsfz_emit(out, cap, pos, "  Last %u %%\n", ((unsigned)b[0] * 25700u + 32768u) >> 16);   /* = b * 100 / 255 without a divide call (the compiler emitted __aeabi_uidiv for / 255) */
     }
 }
 
@@ -144,17 +144,17 @@ static void scan_vin(int fd, char *out, unsigned cap, unsigned *pos) {
     const unsigned char r[] = {0x09, 0x02}, pre[] = {0x49, 0x02};
     unsigned char rep[64]; unsigned nrc; int i;
     int n = hsfz_exchange(fd, OBD, r, 2, pre, 2, rep, sizeof rep, 1500, &nrc);
-    if (n < 3 + 17) { hsfz_emit(out, cap, pos, "VIN: n/a\n"); return; }   /* [49 02 NODI] + 17 ASCII */
+    if (n < 3 + 17) { hsfz_emit(out, cap, pos, "FIN: k. A.\n"); return; }   /* [49 02 NODI] + 17 ASCII */
     { char vin[18];
       for (i = 0; i < 17; ++i) { unsigned char ch = rep[3 + i]; vin[i] = (ch >= 32 && ch < 127) ? (char)ch : '?'; }
       vin[17] = 0;
-      hsfz_emit(out, cap, pos, "VIN: %s\n", vin);
+      hsfz_emit(out, cap, pos, "FIN: %s\n", vin);
     }
 }
 
 /* ECU identity: BMW part number (22 F187) + SW version (22 F195). ASCII where printable, else hex. */
 static void scan_ident(int fd, unsigned ecu, const char *name, char *out, unsigned cap, unsigned *pos) {
-    static const struct { unsigned did; const char *lbl; } ids[] = { {0xF187, "P/N"}, {0xF195, "SW"} };
+    static const struct { unsigned did; const char *lbl; } ids[] = { {0xF187, "TNr"}, {0xF195, "SW"} };
     unsigned char b[32]; int k, j, got = 0;
     unsigned start = *pos;
     hsfz_emit(out, cap, pos, "# %s:", name);
@@ -175,10 +175,10 @@ static void scan_ident(int fd, unsigned ecu, const char *name, char *out, unsign
 static void scan_brakes(int fd, char *out, unsigned cap, unsigned *pos) {
     unsigned char b[8];
     int n = hsfz_read_did(fd, 0x29, 0xDBDF, b, sizeof b);
-    if (n < 2) { hsfz_emit(out, cap, pos, "Brake pads: n/a\n"); return; }
-    { const char *f = b[0] == 0 ? "OK" : b[0] == 1 ? "WORN" : "-";
-      const char *r = b[1] == 0 ? "OK" : b[1] == 1 ? "WORN" : "-";
-      hsfz_emit(out, cap, pos, "Brake pads: front %s, rear %s\n", f, r); }
+    if (n < 2) { hsfz_emit(out, cap, pos, "Bremsbel\344ge: k. A.\n"); return; }
+    { const char *f = b[0] == 0 ? "OK" : b[0] == 1 ? "VERSCHLISSEN" : "-";
+      const char *r = b[1] == 0 ? "OK" : b[1] == 1 ? "VERSCHLISSEN" : "-";
+      hsfz_emit(out, cap, pos, "Bremsbel\344ge: vorn %s, hinten %s\n", f, r); }
 }
 
 /* User rule (2026-11-30): list ONLY ECUs that have fault codes; ECU names carry a leading '#'.
@@ -192,7 +192,7 @@ static int scan_ecu(int fd, unsigned ecu, const char *name, char *out, unsigned 
     { unsigned mask = rep[2] & 0xAF; int i, count = 0, shown = 0;
       for (i = 3; i + 4 <= n; i += 4) if (rep[i+3] & mask) ++count;
       if (!count) return 0;
-      hsfz_emit(out, cap, pos, "# %s: %d code%s\n", name, count, count == 1 ? "" : "s");
+      hsfz_emit(out, cap, pos, "# %s: %d Fehler\n", name, count);
       for (i = 3; i + 4 <= n && shown < 8; i += 4) {
           if (!(rep[i+3] & mask)) continue;
           hsfz_emit(out, cap, pos, "  %02X%02X%02X st%02X\n", rep[i], rep[i+1], rep[i+2], rep[i+3]);
@@ -200,7 +200,7 @@ static int scan_ecu(int fd, unsigned ecu, const char *name, char *out, unsigned 
             if (health_dtc_text(ecu, ((unsigned)rep[i] << 16) | ((unsigned)rep[i+1] << 8) | rep[i+2], t, sizeof t)) hsfz_emit(out, cap, pos, "    %s\n", t); }
           ++shown;
       }
-      if (count > 8) hsfz_emit(out, cap, pos, "  (+%d more)\n", count - 8);
+      if (count > 8) hsfz_emit(out, cap, pos, "  (+%d weitere)\n", count - 8);
     }
     return 1;
 }
@@ -228,11 +228,11 @@ int health_scan_run(const char *host, unsigned port, char *out, unsigned cap, vo
     hsfz_set_cancel(running);
     if (out && cap) out[0] = 0;
     fd = hsfz_connect(host, port);
-    if (fd < 0) { hsfz_emit(out, cap, &pos, "Diagnostic gateway unavailable.\n"); return -1; }
+    if (fd < 0) { hsfz_emit(out, cap, &pos, "Diagnose-Gateway nicht erreichbar.\n"); return -1; }
     /* summary line first; its four 2-digit slots are filled in after the scan (offsets are fixed) */
     sum_at = pos;
-    hsfz_emit(out, cap, &pos, "Scanned 00 ECUs: 00 with faults, 00 clean, 00 no answer\n");
-    hsfz_emit(out, cap, &pos, g_full ? "Full scan (every unit this car has)\n" : "Primary scan (the main control units)\n");
+    hsfz_emit(out, cap, &pos, "Gepr\374ft: 00 SG, 00 mit Fehlern, 00 fehlerfrei, 00 ohne Antwort\n");
+    hsfz_emit(out, cap, &pos, g_full ? "Volltest (alle Steuerger\344te dieses Fahrzeugs)\n" : "Schnelltest (die wichtigsten Steuerger\344te)\n");
     health_units_load(present);
     for (i = 0; i < (unsigned)HS_ECUS; ++i) { answered[i] = -1; if (present[i] == -1 && i < scan_n) first = 1; }
     for (i = 0; i < scan_n && hsfz_run_ok(); ++i) {
@@ -245,18 +245,18 @@ int health_scan_run(const char *host, unsigned port, char *out, unsigned cap, vo
         if (r > 0) ++nfault; else if (r == 0) ++nclean; else ++nsilent;
     }
     if (hsfz_run_ok()) units_learn(present, answered);
-    if (first) hsfz_emit(out, cap, &pos, "(first scan: checked which units this car has)\n");
-    put2(out, cap, sum_at + 8, nscanned);  put2(out, cap, sum_at + 17, nfault);
-    put2(out, cap, sum_at + 33, nclean);   put2(out, cap, sum_at + 43, nsilent);
-    if (!nfault) hsfz_emit(out, cap, &pos, "No fault codes stored.\n");
+    if (first) hsfz_emit(out, cap, &pos, "(erster Test: verbaute Steuerger\344te ermittelt)\n");
+    put2(out, cap, sum_at + 9, nscanned);  put2(out, cap, sum_at + 16, nfault);   /* byte offsets of the 00 slots (Latin-1: one byte per character) */
+    put2(out, cap, sum_at + 32, nclean);   put2(out, cap, sum_at + 47, nsilent);
+    if (!nfault) hsfz_emit(out, cap, &pos, "Keine Fehler gespeichert.\n");
     if (hsfz_run_ok()) {
-        hsfz_emit(out, cap, &pos, "\nECU identity (P/N . SW):\n");
+        hsfz_emit(out, cap, &pos, "\nSteuerger\344te-Kennung (TNr / SW):\n");
         for (i = 0; i < scan_n && hsfz_run_ok(); ++i)        /* identity of engine, gearbox, stability control, cluster */
             if (answered[i] == 1 && (HU_ADDR[i] == 0x12 || HU_ADDR[i] == 0x18 || HU_ADDR[i] == 0x29 || HU_ADDR[i] == 0x60))
                 scan_ident(fd, HU_ADDR[i], HU_REPORT[i], out, cap, &pos);
     }
     if (hsfz_run_ok()) {
-        hsfz_emit(out, cap, &pos, "\nEmissions / identity (DME):\n");
+        hsfz_emit(out, cap, &pos, "\nAbgas / Kennung (DME):\n");
         scan_readiness(fd, out, cap, &pos);
         scan_freezeframe(fd, out, cap, &pos);
         scan_vin(fd, out, cap, &pos);

@@ -152,5 +152,5 @@ int lt_is_better(uint32_t candidate, uint32_t best) {
 
 void lt_format_seconds(uint32_t ms, char *out, size_t len) {
     if (ms > LT_TIMEOUT_MS) ms = LT_TIMEOUT_MS;
-    snprintf(out, len, "%u.%02u", ms / 1000u, (ms % 1000u) / 10u);   /* literal divisors: no libcall */
+    snprintf(out, len, "%u,%02u", ms / 1000u, (ms % 1000u) / 10u);   /* German decimal comma; literal divisors: no libcall */
 }

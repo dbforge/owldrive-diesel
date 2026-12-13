@@ -9,6 +9,7 @@
 #include "fs_session.h"
 #include "hsfz_core.h"     /* hsfz_dme_verified */
 #include "gw_lease.h"
+#include "units_de.h"
 #include <unistd.h>
 #include <pthread.h>
 #include <signal.h>
@@ -35,11 +36,22 @@ struct ProbeCtx { char host[16]; unsigned port; char *out; unsigned cap; volatil
 extern "C" void *tuningfs_probe_thread(void *arg) {
     ProbeCtx *c = static_cast<ProbeCtx *>(arg);
     int lock = gw_reserve();                     /* one diagnostic client at a time */
-    if (lock < 0) strncpy(c->out, "Diagnostics busy. Try again.", c->cap - 1);
+    if (lock < 0) strncpy(c->out, "Diagnose belegt. Bitte erneut versuchen.", c->cap - 1);
     else { tuning_debug_report(c->host, c->port, c->out, c->cap, c->cancel); close(lock); }
     *c->done = 1;
     delete c;
     return 0;
+}
+/* German row names of the fallback page (catalogue order = TR_*) */
+const char *const kRowDe[TR_CAT] = {
+    "Ladedruck bar", "Ansaugluft \260C", "Lambda", "Raildruck bar", "Z\374ndwinkel \260KW", "ZW-R\374cknahme", "Drehmoment Nm",
+    "Drehzahl 1/min", "Leistung PS", "K\374hlmittel \260C", "\326ldruck bar", "\326ltemperatur \260C", "Batterie V", "Klopfen max", "(leer)" };
+/* tuning_rows.h units -> German display units: boost psi*10 -> bar*100, hp -> PS, AFR*100 -> lambda*100 */
+int row_de(unsigned idx, int v) {
+    if (idx == (unsigned)TR_BOOST) return v * 20 / 29;
+    if (idx == (unsigned)TR_HP) return de_ps_from_hp(v);
+    if (idx == (unsigned)TR_AFR) return v * 10 / 147;
+    return v;
 }
 }  // namespace
 
@@ -109,18 +121,19 @@ class TuningOwlFS : public bmw::PluginApp {
             tr_fill(slot_[r], &f, &w);
             n[0] = slot_[r];
             n[1] = (w.hasT ? 1 : 0) | (w.tgtOk ? 2 : 0) | (w.actOk ? 4 : 0) | (w.seen ? 8 : 0) | (w.show ? 16 : 0);
-            n[2] = w.tgt; n[3] = w.act; n[4] = w.lo; n[5] = w.hi; n[6] = w.scale;
+            n[2] = row_de(slot_[r], w.tgt); n[3] = row_de(slot_[r], w.act); n[4] = row_de(slot_[r], w.lo); n[5] = row_de(slot_[r], w.hi);
+            n[6] = slot_[r] == (unsigned)TR_BOOST ? 100 : w.scale;
         }
         session_.send(kRoot, st);
 
         /* plain fallback page: the first three rows as text */
-        if (!f.connected) { text(0u, "Gateway: connecting..."); text(1u, ""); text(2u, ""); return; }
+        if (!f.connected) { text(0u, "Gateway: verbinde ..."); text(1u, ""); text(2u, ""); return; }
         for (unsigned r = 0; r < 3u; ++r) {
             const int *n = &st.n[8 * r]; int a = n[3] < 0 ? -n[3] : n[3], sc = n[6] > 0 ? n[6] : 1;
-            if (!(n[1] & 4)) snprintf(b, sizeof b, "%s  --", TR_NAME[slot_[r] < TR_CAT ? slot_[r] : TR_EMPTY]);
-            else if (sc == 10) snprintf(b, sizeof b, "%s  %s%d.%d", TR_NAME[slot_[r]], n[3] < 0 ? "-" : "", a / 10, a % 10);
-            else if (sc == 100) snprintf(b, sizeof b, "%s  %s%d.%02d", TR_NAME[slot_[r]], n[3] < 0 ? "-" : "", a / 100, a % 100);
-            else snprintf(b, sizeof b, "%s  %d", TR_NAME[slot_[r]], n[3]);
+            if (!(n[1] & 4)) snprintf(b, sizeof b, "%s  --", kRowDe[slot_[r] < TR_CAT ? slot_[r] : TR_EMPTY]);
+            else if (sc == 10) snprintf(b, sizeof b, "%s  %s%d,%d", kRowDe[slot_[r]], n[3] < 0 ? "-" : "", a / 10, a % 10);
+            else if (sc == 100) snprintf(b, sizeof b, "%s  %s%d,%02d", kRowDe[slot_[r]], n[3] < 0 ? "-" : "", a / 100, a % 100);
+            else snprintf(b, sizeof b, "%s  %d", kRowDe[slot_[r]], n[3]);
             text(r, b);
         }
     }
@@ -216,7 +229,7 @@ public:
         a.m_exec = &Action::execImpl<TuningOwlFS, &TuningOwlFS::onVis>;      addHandler(100u, 1u, a);   /* event 1 = page really entered (focus); event 11 is only the menu preview (car 2026-12-04) */
         memset(&frame_, 0, sizeof frame_); memset(txt_, 0, sizeof txt_);
         resetReq_ = 0; visible_ = false; page_ = 0; focus_ = 0; cursor_ = 0;
-        text(0u, "Tuning Owl FS: open to start.");
+        text(0u, "Tuning Owl FS: zum Starten \366ffnen.");
         return true;                                  /* nothing runs until the page is visible */
     }
 

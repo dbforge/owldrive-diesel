@@ -14,7 +14,7 @@ enum { TT_CAT = 17,                 /* same catalogue and order as TD_NAMES */
 enum { TT_OK = 0, TT_COLD = 1, TT_HOT = 2, TT_NONE = 3 };
 
 typedef struct {
-    const char *name;      /* at most 6 characters: a column is 168 px and the HMI text is ~24 px per capital (emulator 2026-12-13) */
+    const char *name;      /* at most 6 characters (Latin-1): a column is 168 px and the HMI text is ~24 px per capital (emulator 2026-12-13) */
     const char *unit;      /* drawn into the window frame picture; index = tt_unit_index() */
     long major;            /* one major interval, in the raw unit of track_frame */
     long div; int dec;     /* shown number = raw / div with dec decimals */
@@ -27,7 +27,7 @@ unsigned tt_unit_index(unsigned cat);
 
 typedef struct { int visible; int rel; char text[12]; } tt_num;   /* rel = px from the window centre (down / right = +) */
 
-/* Format raw / div with dec decimals (no unit). */
+/* Format raw / div with dec decimals and a decimal comma (no unit). */
 void tt_fmt(char *out, unsigned cap, long raw, long div, int dec);
 int  tt_state(unsigned cat, long raw);                     /* TT_OK / TT_COLD / TT_HOT */
 /* Vertical tape of catalogue entry cat at value raw: tick phase 0..TT_VPHASES-1 and TT_VNUM number texts. */

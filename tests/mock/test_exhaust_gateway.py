@@ -77,7 +77,7 @@ def run(mode, st, use_dead_port=False):
     if not use_dead_port:
         threading.Thread(target=gw, daemon=True).start()
     args = [BIN, "--host", "127.0.0.1", "--port", str(port), "--mode", mode]
-    r = subprocess.run(args, capture_output=True, text=True, timeout=20)
+    r = subprocess.run(args, capture_output=True, text=True, encoding="latin-1", timeout=20)
     if not use_dead_port:
         srv.close()
     lines = (r.stdout or "").splitlines()
@@ -116,26 +116,26 @@ def main():
     print("[E2] OPEN:", repr(out), "rc=%s" % rc)
     expect("E2 rc=0", rc == 0)
     expect("E2 sent exactly 2F 60 FD 03 14 FE", len(w) == 1 and w[0] == b"\x2f\x60\xfd\x03\x14\xfe")
-    expect("E2 says open", "open" in out.lower())
+    expect("E2 says offen", "abgasklappe offen" in out.lower())
 
     reqs, rc, out = run("closed", {})
     w = sent(reqs, DME, b"\x2f\x60\xfd")
     print("[E3] CLOSED:", repr(out), "rc=%s" % rc)
     expect("E3 rc=0", rc == 0)
     expect("E3 sent exactly 2F 60 FD 03 23 28", len(w) == 1 and w[0] == b"\x2f\x60\xfd\x03\x23\x28")
-    expect("E3 says closed", "closed" in out.lower())
+    expect("E3 says zu", "abgasklappe zu" in out.lower())
 
     reqs, rc, out = run("open", {"nrc": 0x22})
     print("[E4] NRC:", repr(out), "rc=%s" % rc)
     expect("E4 rc=-1", rc == -1)
-    expect("E4 reports refused NRC 22", "refused" in out.lower() and "22" in out)
+    expect("E4 reports abgelehnt NRC 22", "abgelehnt" in out.lower() and "22" in out)
 
     reqs, rc, out = run("closed", {"pending": True})
     w = sent(reqs, DME, b"\x2f\x60\xfd")
     print("[E5] pending->ack:", repr(out), "rc=%s" % rc)
     expect("E5 rc=0", rc == 0)
     expect("E5 sent closed bytes", bool(w) and w[0] == b"\x2f\x60\xfd\x03\x23\x28")
-    expect("E5 confirmed closed", "closed" in out.lower())
+    expect("E5 confirmed zu", "bestätigt: abgasklappe zu" in out.lower())
 
     reqs, rc, out = run("open", {"unknown_unit": True})
     w = sent(reqs, DME, b"\x2f\x60\xfd")
@@ -146,7 +146,7 @@ def main():
     reqs, rc, out = run("auto", {}, use_dead_port=True)
     print("[E6] gw down:", repr(out), "rc=%s" % rc)
     expect("E6 rc=-1", rc == -1)
-    expect("E6 reports gateway unavailable", "gateway unavailable" in out.lower())
+    expect("E6 reports gateway nicht erreichbar", "gateway nicht erreichbar" in out.lower())
 
     fails = [n for n, ok in CHECKS if not ok]
     print()

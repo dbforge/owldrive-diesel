@@ -117,7 +117,7 @@ build_fsrender() {
   cp -f "$A/work/ext/idrive6-full/nbtevo-system-dump/sda0/lib/libscreen.so.1" "$link/libscreen.so" 2>/dev/null
   [ -f "$link/libscreen.so" ] || { echo "[fsrender] missing libscreen.so.1 link input"; return 1; }
   CC -D_QNX_SOURCE -O2 -I"$fs" "$fs/fs_render_main.c" "$fs/fs_screens.c" "$fs/fs_draw.c" "$fs/fs_font_data.c" \
-     "$fs/fs_img_xdrive.c" "$fs/fs_img_logo.c" "$fs/fs_layer_manager.c" -L"$link" -lscreen -lsocket -Wl,--allow-shlib-undefined \
+     "$fs/fs_img_xdrive.c" "$fs/fs_layer_manager.c" -L"$link" -lscreen -lsocket -Wl,--allow-shlib-undefined \
      -o "$nout/fsrender" || { echo "[fsrender] BUILD FAILED"; return 1; }
   mkdir -p "$A/build/fs/out"; cp -f "$nout/fsrender" "$A/build/fs/out/fsrender"
   printf "[%-13s] OK  %7s B   needed=%s\n" fsrender "$(stat -c %s "$nout/fsrender")" \

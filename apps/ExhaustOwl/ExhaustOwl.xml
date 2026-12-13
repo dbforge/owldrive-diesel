@@ -13,7 +13,6 @@
       <raAction id="23" />
     </actions>
     <models>
-      <imageIdModel id="995" imageId="59990" />     <!-- DDS Performance wordmark (build/brand_pilot.py) -->
       <raDataModel id="50" modelType="Richtext" />
       <imageIdModel id="80" imageId="58000" />   <!-- header wordmark (static) -->
       <imageIdModel id="81" imageId="58100" />   <!-- Open tile   (58100 idle / 58101 active) -->
@@ -76,9 +75,6 @@
               <property id="9" value="1200" /><property id="10" value="36" />
             </properties>
           </label>
-          <image id="9950" model="995">
-            <properties><property id="20" value="1101" /><property id="21" value="10" /><property id="9" value="133" /><property id="10" value="36" /><property id="3" value="true" /></properties>
-          </image>
         </components>
       </hmiState>
     </hmiStates>

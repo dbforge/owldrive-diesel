@@ -118,7 +118,7 @@ def run(action, value, st, use_dead_port=False):
     if not use_dead_port:
         threading.Thread(target=gw, daemon=True).start()
     args = [BIN, "--host", "127.0.0.1", "--port", str(port), "--action", action, "--value", str(value)]
-    r = subprocess.run(args, capture_output=True, text=True, timeout=20)
+    r = subprocess.run(args, capture_output=True, text=True, encoding="latin-1", timeout=20)
     if not use_dead_port:
         srv.close()
     lines = (r.stdout or "").splitlines()
@@ -163,7 +163,7 @@ def main():
     expect("S1 read 22 F150", sent(reqs, DSC, b"\x22\xf1\x50"))
     expect("S1 read 22 DBE1", sent(reqs, DSC, b"\x22\xdb\xe1"))
     expect("S1 read 22 A155", sent(reqs, DSC, b"\x22\xa1\x55"))
-    expect("S1 says all-wheel drive", "all-wheel drive" in out)
+    expect("S1 says Allradantrieb", "Allradantrieb" in out)
     expect("S1 shows 300 Nm", "300 Nm" in out)
     expect("S1 shows DSC 0F2533", "0F2533" in out)
     expect("S1 no write attempted", not wrote_2e(reqs))
@@ -172,7 +172,7 @@ def main():
     reqs, rc, out = run("status", 1, base(lmv=0, idx=None, nm=None))
     print("[S2] STATUS RWD/min:", repr(out), "rc=%s" % rc)
     expect("S2 rc=0", rc == 0)
-    expect("S2 says rear-wheel drive", "rear-wheel drive" in out)
+    expect("S2 says Hinterradantrieb", "Hinterradantrieb" in out)
     expect("S2 omits torque line (A155 absent)", "Nm" not in out)
     expect("S2 omits DSC index (F150 absent)", "DSC " not in out)
 
@@ -180,14 +180,14 @@ def main():
     reqs, rc, out = run("status", 1, base(lmv=None, lmv_nrc=0x31))
     print("[S3] STATUS no-cap(NRC):", repr(out), "rc=%s" % rc)
     expect("S3 rc=-1", rc == -1)
-    expect("S3 refused w/ NRC 31", "refused" in out and "31" in out)
+    expect("S3 abgelehnt w/ NRC 31", "abgelehnt" in out and "31" in out)
     expect("S3 no write attempted", not wrote_2e(reqs))
 
     # S4 STATUS, capability absent via short positive reply --------------------------------------
     reqs, rc, out = run("status", 1, base(lmv="short"))
     print("[S4] STATUS no-cap(short):", repr(out), "rc=%s" % rc)
     expect("S4 rc=-1", rc == -1)
-    expect("S4 'No xDrive transfer-case function'", "No xDrive transfer-case function" in out)
+    expect("S4 'Keine xDrive-Verteilergetriebefunktion'", "Keine xDrive-Verteilergetriebefunktion" in out)
     expect("S4 no write attempted", not wrote_2e(reqs))
 
     # S5 SET RWD from AWD, stationary+Park, write sticks -----------------------------------------
@@ -199,20 +199,20 @@ def main():
     expect("S5 checked Park 22 DA2E", sent(reqs, EGS, b"\x22\xda\x2e"))
     expect("S5 wrote 2E DBE1 00 (RWD)", len(w) == 1 and w[0][:4] == b"\x2e\xdb\xe1\x00")
     expect("S5 re-read 22 DBE1 (confirm)", len(sent(reqs, DSC, b"\x22\xdb\xe1")) >= 2)
-    expect("S5 confirmed RWD-until-ignition", "rear-wheel drive until the next ignition cycle" in out.lower())
+    expect("S5 confirmed RWD-until-ignition", "hinterradantrieb bis zum nächsten ausschalten der zündung" in out.lower())
 
     # S6 SET RWD but MOVING -> gated, no write ---------------------------------------------------
     reqs, rc, out = run("set", 0, base(lmv=1, speed=30, park=(0, 6)))
     print("[S6] SET RWD moving:", repr(out), "rc=%s" % rc)
     expect("S6 rc=-1", rc == -1)
-    expect("S6 says stationary+Park required", "stationary" in out.lower() and "park" in out.lower())
+    expect("S6 says stationary+Park required", "im stand" in out.lower() and "stellung p" in out.lower())
     expect("S6 NO write (safety)", not wrote_2e(reqs))
 
     # S7 SET RWD but NOT in Park -> gated, no write ----------------------------------------------
     reqs, rc, out = run("set", 0, base(lmv=1, speed=0, park=(5, 0)))
     print("[S7] SET RWD not-park:", repr(out), "rc=%s" % rc)
     expect("S7 rc=-1", rc == -1)
-    expect("S7 says stationary+Park required", "stationary" in out.lower() and "park" in out.lower())
+    expect("S7 says stationary+Park required", "im stand" in out.lower() and "stellung p" in out.lower())
     expect("S7 NO write (safety)", not wrote_2e(reqs))
 
     # S7b..S7e: the development car's gearbox unit (measured 2026-12-08): P = 00 00, and the engine unit says 04 ----
@@ -224,7 +224,7 @@ def main():
                            ("S7e N = 02 02", (2, 2), 1), ("S7f R = 01 01", (1, 1), 2), ("S7g D = 03 03", (3, 3), 5)):
         reqs, rc, out = run("set", 0, base(lmv=1, speed=0, park=park, sel=sel))
         print("[%s]" % tag, repr(out), "rc=%s" % rc)
-        expect(tag + ": refused", rc == -1 and "park" in out.lower())
+        expect(tag + ": refused", rc == -1 and "stellung p" in out.lower())
         expect(tag + ": NO write (safety)", not wrote_2e(reqs))
     reqs, rc, out = run("set", 0, base(lmv=1, speed=7, park=(0, 0), sel=4))
     expect("S7h rolling in P-reading: NO write (safety)", rc == -1 and not wrote_2e(reqs))
@@ -232,18 +232,18 @@ def main():
     # S7i / S7j: the DSC answers 'busy' (NRC 21, car 2026-12-08) ----------------------------------
     reqs, rc, out = run("set", 0, base(lmv=1, nm=100, speed=0, park=(0, 6), busy=2))
     print("[S7i] busy twice, then accepted:", repr(out), "rc=%s" % rc)
-    expect("S7i confirmed after two busy answers", rc == 0 and "confirmed" in out.lower())
+    expect("S7i confirmed after two busy answers", rc == 0 and "bestätigt" in out.lower())
     expect("S7i three write attempts", len(wrote_2e(reqs)) == 3)
     reqs, rc, out = run("set", 0, base(lmv=1, nm=100, speed=0, park=(0, 6), busy=99))
     print("[S7j] always busy:", repr(out), "rc=%s" % rc)
-    expect("S7j gives up with a busy message", rc == -1 and "busy" in out.lower())
+    expect("S7j gives up with a busy message", rc == -1 and "belegt" in out.lower())
     expect("S7j six write attempts, no more", len(wrote_2e(reqs)) == 6)
 
     # S8 SET AWD when already AWD -> no-op --------------------------------------------------------
     reqs, rc, out = run("set", 1, base(lmv=1))
     print("[S8] SET AWD already:", repr(out), "rc=%s" % rc)
     expect("S8 rc=0", rc == 0)
-    expect("S8 says already AWD", "already all-wheel drive" in out.lower())
+    expect("S8 says already AWD", "bereits allradantrieb" in out.lower())
     expect("S8 NO write", not wrote_2e(reqs))
     expect("S8 NO gating read (short-circuit)", not sent(reqs, EGS, b"\x22\xda\x2e"))
 
@@ -253,7 +253,7 @@ def main():
     w = wrote_2e(reqs)
     expect("S9 rc=-1", rc == -1)
     expect("S9 attempted 2E DBE1 00", w and w[0][:4] == b"\x2e\xdb\xe1\x00")
-    expect("S9 reports DSC refused NRC 22", "refused" in out.lower() and "22" in out)
+    expect("S9 reports DSC abgelehnt NRC 22", "abgelehnt" in out.lower() and "22" in out)
 
     # S10 SET AWD from RWD, 0x78 response-pending then ack, sticks -------------------------------
     reqs, rc, out = run("set", 1, base(lmv=0, speed=0, park=(0, 6), write_pending=True))
@@ -261,20 +261,20 @@ def main():
     w = wrote_2e(reqs)
     expect("S10 rc=0", rc == 0)
     expect("S10 wrote 2E DBE1 01 (AWD)", w and w[0][:4] == b"\x2e\xdb\xe1\x01")
-    expect("S10 confirmed AWD restored", "all-wheel drive restored" in out.lower())
+    expect("S10 confirmed AWD restored", "allradantrieb wiederhergestellt" in out.lower())
 
     # S11 SET RWD, write ack'd but state does NOT move -> unconfirmed (~2s) ----------------------
     reqs, rc, out = run("set", 0, base(lmv=1, speed=0, park=(0, 6), write_sticks=False))
     print("[S11] SET RWD unconfirmed:", repr(out), "rc=%s" % rc)
     w = wrote_2e(reqs)
     expect("S11 wrote 2E DBE1 00", w and w[0][:4] == b"\x2e\xdb\xe1\x00")
-    expect("S11 reports accepted-but-unconfirmed", "unconfirmed" in out.lower())
+    expect("S11 reports accepted-but-unconfirmed", "unbestätigt" in out.lower())
 
     # S12 gateway unavailable --------------------------------------------------------------------
     reqs, rc, out = run("status", 1, base(), use_dead_port=True)
     print("[S12] gateway down:", repr(out), "rc=%s" % rc)
     expect("S12 rc=-1", rc == -1)
-    expect("S12 reports gateway unavailable", "gateway unavailable" in out.lower())
+    expect("S12 reports gateway unavailable", "gateway nicht erreichbar" in out.lower())
 
     # ---- summary ----
     fails = [n for n, ok in CHECKS if not ok]

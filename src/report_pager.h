@@ -33,7 +33,7 @@ static inline void rp_page(const char *buf, size_t used, int *page, char *out, s
     if (*page >= pages) *page = pages - 1;
     if (*page < 0) *page = 0;
     while (p < used && line < *page * RP_LINES) { if (buf[p] == '\n') ++line; ++p; }
-    pl = snprintf(out, cap, "-- page %d of %d --\n", *page + 1, pages);
+    pl = snprintf(out, cap, "-- Seite %d von %d --\n", *page + 1, pages);
     if (pl < 0) pl = 0;
     while (p < used && shown < RP_LINES && pl < (int)cap - 1) {
         char ch = buf[p++];

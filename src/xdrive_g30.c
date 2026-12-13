@@ -72,32 +72,32 @@ int xdrive_g30_run(const char *host, unsigned port, int action, unsigned value, 
     unsigned pos = 0; out[0] = 0;
     int fd = hsfz_connect(host, port);      /* cable-free link first, also for the switch (the bridge passes exactly this one command, 2026-12-09) */
     (void)action;
-    if (fd < 0) { hsfz_emit(out, cap, &pos, "Diagnostic gateway unavailable."); return -1; }
+    if (fd < 0) { hsfz_emit(out, cap, &pos, "Diagnose-Gateway nicht erreichbar."); return -1; }
 
     unsigned idx = 0, nrc = 0;
     int have_idx = dsc_index(fd, &idx) == 0;
     int act = lmv_active(fd, &nrc);                                 /* capability + current state */
     if (act < 0) {
-        hsfz_emit(out, cap, &pos, act == -2 ? "xDrive read refused by the DSC (NRC %02X)."
-                                            : "No xDrive transfer-case function (DBE1) on this DSC.", nrc);
+        hsfz_emit(out, cap, &pos, act == -2 ? "xDrive-Abfrage vom DSC abgelehnt (NRC %02X)."
+                                            : "Keine xDrive-Verteilergetriebefunktion (DBE1) in diesem DSC.", nrc);
         xdrive_close(fd); return -1;
     }
 
     if (action == XDRIVE_ACTION_STATUS) {
         long nm = actual_split_nm(fd);
-        hsfz_emit(out, cap, &pos, "Transfer case: %s.", act ? "all-wheel drive" : "rear-wheel drive");
-        if (nm >= 0) hsfz_emit(out, cap, &pos, " Front-axle torque: %ld Nm.", nm);
+        hsfz_emit(out, cap, &pos, "Verteilergetriebe: %s.", act ? "Allradantrieb" : "Hinterradantrieb");
+        if (nm >= 0) hsfz_emit(out, cap, &pos, " Moment zur Vorderachse: %ld Nm.", nm);
         if (have_idx) hsfz_emit(out, cap, &pos, " DSC %06X.", idx);
         xdrive_close(fd); return 0;
     }
 
     /* ACTION_SET */
     if (act == (int)value) {
-        hsfz_emit(out, cap, &pos, value ? "Already all-wheel drive." : "Already rear-wheel drive.");
+        hsfz_emit(out, cap, &pos, value ? "Bereits Allradantrieb." : "Bereits Hinterradantrieb.");
         xdrive_close(fd); return 0;
     }
     if (!stationary_parked(fd)) {
-        hsfz_emit(out, cap, &pos, "Needs the car stationary and in Park.");
+        hsfz_emit(out, cap, &pos, "Nur im Stand und in Stellung P m\366glich.");
         xdrive_close(fd); return -1;
     }
     {
@@ -111,16 +111,16 @@ int xdrive_g30_run(const char *host, unsigned port, int action, unsigned value, 
             if (!(n == -2 && nrc == 0x21)) break;
             nanosleep(&again, 0);
         }
-        if (n == -2 && nrc == 0x21) { hsfz_emit(out, cap, &pos, "DSC is busy (NRC 21, %d tries). Close other diagnostic tools and try again.", tries); xdrive_close(fd); return -1; }
-        if (n == -2) { hsfz_emit(out, cap, &pos, "DSC refused the request (NRC %02X).", nrc); xdrive_close(fd); return -1; }
+        if (n == -2 && nrc == 0x21) { hsfz_emit(out, cap, &pos, "DSC belegt (NRC 21, %d Versuche). Andere Diagnosewerkzeuge schlie\337en und erneut versuchen.", tries); xdrive_close(fd); return -1; }
+        if (n == -2) { hsfz_emit(out, cap, &pos, "DSC hat die Anfrage abgelehnt (NRC %02X).", nrc); xdrive_close(fd); return -1; }
         uint64_t deadline = hsfz_mono_ms() + 2000; int now = -1;
         while (hsfz_mono_ms() < deadline) { now = lmv_active(fd, &nrc); if (now == (int)value) break; nanosleep(&pause, 0); }
         if (now == (int)value)
-            hsfz_emit(out, cap, &pos, value ? "Confirmed: all-wheel drive restored."
-                                            : "Confirmed: rear-wheel drive until the next ignition cycle.");
+            hsfz_emit(out, cap, &pos, value ? "Best\344tigt: Allradantrieb wiederhergestellt."
+                                            : "Best\344tigt: Hinterradantrieb bis zum n\344chsten Ausschalten der Z\374ndung.");
         else
-            hsfz_emit(out, cap, &pos, n >= 3 ? "DSC accepted; transfer-case state unconfirmed."
-                                             : "Request could not be confirmed.");
+            hsfz_emit(out, cap, &pos, n >= 3 ? "DSC hat angenommen; Zustand des Verteilergetriebes unbest\344tigt."
+                                             : "Anfrage konnte nicht best\344tigt werden.");
     }
     xdrive_close(fd); return 0;
 }

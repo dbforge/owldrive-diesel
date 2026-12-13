@@ -36,29 +36,29 @@ static const char *const HU_SHORT[HU_N] = {
     "RLM 1L", "RLM 1R", "RLM 2L", "RLM 2R", "CDM", "CDM L", "CDM R", "ENS",
     "TFM", "CSM", "DCS", "SEC1" };
 
-/* plain name, upper case (full-screen detail panel) */
+/* plain German name, upper case (full-screen detail panel); Latin-1 */
 static const char *const HU_LONG[HU_N] = {
-    "ENGINE", "TRANSMISSION", "STABILITY CONTROL", "BODY", "AIRBAG", "STEERING", "TRANSFER CASE", "INSTRUMENT CLUSTER",
-    "GATEWAY", "GEAR SELECTOR", "HIGH-VOLTAGE BATTERY", "ENGINE 2", "HEADLIGHT LEFT", "HEADLIGHT RIGHT", "TAILGATE", "CLIMATE",
-    "SEAT DRIVER", "HEAD UNIT", "IDRIVE CONTROLLER", "TELEMATICS (ATM)", "ROOF PANEL", "VERTICAL DYNAMICS", "DRIVER ASSISTANCE", "CAMERA",
-    "PARKING SENSORS (USS / PMA)", "SEAT PASSENGER", "SEAT REAR LEFT", "SEAT REAR RIGHT", "REAR CLIMATE", "FRONT CAMERA", "FRONT RADAR", "LANE CHANGE WARNING",
-    "DRIVER ASSISTANCE 2", "REAR STEERING", "VIRTUAL INTEGRATION", "LIGHT EFFECTS", "STEERING COLUMN", "CPM", "POWER CONTROL", "CHARGING",
-    "ELECTRIC MACHINE", "AMPLIFIER", "TRAILER MODULE", "NIGHT VISION", "TV MODULE", "REAR SEAT ENTERTAINMENT", "REAR CONTROLLER", "RADAR FRONT RIGHT",
-    "RADAR FRONT LEFT", "RADAR REAR LEFT", "ACTIVE ROLL FRONT", "ACTIVE ROLL REAR", "48 V BATTERY", "48 V POWER CONTROL", "48 V STARTER GENERATOR", "EXHAUST TREATMENT",
-    "DIFFERENTIAL LOCK", "HIGH-BEAM ASSISTANT", "ACTIVE SOUND", "SOUND GENERATOR", "SEAT PNEUMATICS FRONT LEFT", "SEAT PNEUMATICS FRONT RIGHT", "SEAT PNEUMATICS REAR LEFT", "SEAT PNEUMATICS REAR RIGHT",
-    "RLM 1 LEFT", "RLM 1 RIGHT", "RLM 2 LEFT", "RLM 2 RIGHT", "CDM", "CDM LEFT", "CDM RIGHT", "ENS",
+    "MOTOR", "GETRIEBE", "STABILIT\304TSREGELUNG", "KAROSSERIE (BDC)", "AIRBAG", "LENKUNG", "VERTEILERGETRIEBE", "KOMBIINSTRUMENT",
+    "GATEWAY", "W\304HLHEBEL", "HOCHVOLTBATTERIE", "MOTOR 2", "SCHEINWERFER LINKS", "SCHEINWERFER RECHTS", "HECKKLAPPE", "KLIMAANLAGE",
+    "FAHRERSITZ", "HEAD UNIT", "IDRIVE-CONTROLLER", "TELEMATIK (ATM)", "DACHMODUL", "VERTIKALDYNAMIK", "FAHRERASSISTENZ", "KAMERA",
+    "PARKSENSOREN (USS / PMA)", "BEIFAHRERSITZ", "SITZ HINTEN LINKS", "SITZ HINTEN RECHTS", "KLIMA HINTEN", "FRONTKAMERA", "FRONTRADAR", "SPURWECHSELWARNUNG",
+    "FAHRERASSISTENZ 2", "HINTERACHSLENKUNG", "VIRTUELLE INTEGRATION", "LICHTEFFEKTE", "LENKS\304ULE", "CPM", "LEISTUNGSELEKTRONIK", "LADEN",
+    "E-MASCHINE", "VERST\304RKER", "ANH\304NGERMODUL", "NACHTSICHT", "TV-MODUL", "FONDUNTERHALTUNG", "CONTROLLER HINTEN", "RADAR VORN RECHTS",
+    "RADAR VORN LINKS", "RADAR HINTEN LINKS", "WANKSTABILISIERUNG VORN", "WANKSTABILISIERUNG HINTEN", "48-V-BATTERIE", "48-V-LEISTUNGSELEKTRONIK", "48-V-STARTERGENERATOR", "ABGASNACHBEHANDLUNG",
+    "DIFFERENZIALSPERRE", "FERNLICHTASSISTENT", "ACTIVE SOUND", "SOUNDGENERATOR", "SITZPNEUMATIK VORN LINKS", "SITZPNEUMATIK VORN RECHTS", "SITZPNEUMATIK HINTEN LINKS", "SITZPNEUMATIK HINTEN RECHTS",
+    "RLM 1 LINKS", "RLM 1 RECHTS", "RLM 2 LINKS", "RLM 2 RECHTS", "CDM", "CDM LINKS", "CDM RECHTS", "ENS",
     "TFM", "CSM", "DCS", "SEC1" };
 
-/* name for the native text report */
+/* German name for the native text report; Latin-1 */
 static const char *const HU_REPORT[HU_N] = {
-    "Engine (DME)", "Trans (EGS)", "Stability (DSC)", "Body (BDC)", "Airbag (ACSM)", "Steering (EPS)", "Transfer case (LMV)", "Cluster (KOMBI)",
-    "Gateway (ZGW)", "Gear sel (GWS)", "HV battery (SME)", "Engine 2 (DME2)", "Headlight L", "Headlight R", "Tailgate (HKFM)", "Climate (IHKA)",
-    "Seat driver", "Head unit", "iDrive (ZBE)", "Telematics (ATM)", "Roof (FZD)", "Dampers (VDP)", "Assistance (SAS)", "Camera (ICAM)",
-    "Parking (USS/PMA)", "Seat passenger", "Seat rear L", "Seat rear R", "Rear climate", "Front camera", "Front radar", "Lane change",
-    "Assistance 2", "Rear steering", "VIP", "Light effects", "Steering column", "CPM", "Power control", "Charging",
-    "Electric machine", "Amplifier", "Trailer (AAG)", "Night vision", "TV module", "Rear seat ent.", "Rear controller", "Radar front R",
-    "Radar front L", "Radar rear L", "Active roll front", "Active roll rear", "48 V battery", "48 V power ctrl", "48 V generator", "Exhaust (SCR)",
-    "Diff lock (GSD)", "High beam (FLA)", "Active sound", "Sound generator", "Seat air FL", "Seat air FR", "Seat air RL", "Seat air RR",
+    "Motor (DME)", "Getriebe (EGS)", "Stabilit\344t (DSC)", "Karosserie (BDC)", "Airbag (ACSM)", "Lenkung (EPS)", "Verteilergetr. (LMV)", "Kombi (KOMBI)",
+    "Gateway (ZGW)", "W\344hlhebel (GWS)", "HV-Batterie (SME)", "Motor 2 (DME2)", "Scheinwerfer L", "Scheinwerfer R", "Heckklappe (HKFM)", "Klima (IHKA)",
+    "Fahrersitz", "Head Unit", "iDrive (ZBE)", "Telematik (ATM)", "Dach (FZD)", "D\344mpfer (VDP)", "Assistenz (SAS)", "Kamera (ICAM)",
+    "Parken (USS/PMA)", "Beifahrersitz", "Sitz hinten L", "Sitz hinten R", "Klima hinten", "Frontkamera", "Frontradar", "Spurwechsel",
+    "Assistenz 2", "Hinterachslenkung", "VIP", "Lichteffekte", "Lenks\344ule", "CPM", "Leistungselektr.", "Laden",
+    "E-Maschine", "Verst\344rker", "Anh\344nger (AAG)", "Nachtsicht", "TV-Modul", "Fondunterhaltung", "Controller hinten", "Radar vorn R",
+    "Radar vorn L", "Radar hinten L", "Wankstab. vorn", "Wankstab. hinten", "48-V-Batterie", "48-V-Leistungselektr.", "48-V-Generator", "Abgas (SCR)",
+    "Sperre (GSD)", "Fernlicht (FLA)", "Active Sound", "Soundgenerator", "Sitzluft VL", "Sitzluft VR", "Sitzluft HL", "Sitzluft HR",
     "RLM 1 L", "RLM 1 R", "RLM 2 L", "RLM 2 R", "CDM", "CDM L", "CDM R", "ENS",
     "TFM", "CSM", "DCS", "SEC1" };
 

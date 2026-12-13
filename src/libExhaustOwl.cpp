@@ -41,7 +41,7 @@ extern "C" void* exhaust_thread(void* arg) {
     char buf[256]; buf[0] = 0;
     int lock = gw_reserve();                 /* coexist with the other diagnostic apps */
     if (lock < 0) {
-        strncpy(buf, "Diagnostics busy. Try again.", sizeof buf - 1);
+        strncpy(buf, "Diagnose belegt. Bitte erneut versuchen.", sizeof buf - 1);
     } else {
         hsfz_set_cancel(c->cancel);
         exhaust_flap_run(c->host, c->port, c->mode, buf, sizeof buf);
@@ -85,9 +85,9 @@ class ExhaustOwlApp : public bmw::PluginApp {
         if (active_ || pipe_ >= 0) return true;      /* one request at a time */
         ++generation_;
         int channel[2];
-        if (pipe(channel) < 0) { status("Could not start request."); return true; }
+        if (pipe(channel) < 0) { status("Anfrage konnte nicht gestartet werden."); return true; }
         if (fcntl(channel[0], F_SETFL, O_NONBLOCK) < 0) {
-            close(channel[0]); close(channel[1]); status("Could not start request."); return true;
+            close(channel[0]); close(channel[1]); status("Anfrage konnte nicht gestartet werden."); return true;
         }
         const DiagnosticGateway gateway(kGatewayFile);
         WorkerCtx* c = new WorkerCtx;
@@ -100,12 +100,12 @@ class ExhaustOwlApp : public bmw::PluginApp {
         c->cancel = &cancel_;
         if (pthread_create(&tid_, 0, exhaust_thread, c) != 0) {
             delete c; close(channel[0]); close(channel[1]);
-            status("Could not start worker."); return true;
+            status("Hintergrundauftrag konnte nicht gestartet werden."); return true;
         }
         pendingMode_ = mode;
         active_ = true; pipe_ = channel[0]; used_ = 0;
-        status(mode == EXHAUST_OPEN ? "Opening exhaust flap..."
-               : mode == EXHAUST_CLOSED ? "Closing exhaust flap..." : "Returning flap to auto...");
+        status(mode == EXHAUST_OPEN ? "Abgasklappe wird ge\366ffnet ..."
+               : mode == EXHAUST_CLOSED ? "Abgasklappe wird geschlossen ..." : "Abgasklappe zur\374ck auf Auto ...");
         postPoll();
         return true;
     }
@@ -131,7 +131,7 @@ public:
         a.m_exec = &Action::execImpl<ExhaustOwlApp, &ExhaustOwlApp::doAuto>;   addHandler(22u, a);
         a.m_exec = &Action::execImpl<ExhaustOwlApp, &ExhaustOwlApp::doClosed>; addHandler(23u, a);
         setTiles(EXHAUST_AUTO);     /* flap defaults to ECU/auto control */
-        status("Exhaust flap: auto (ECU control).");
+        status("Abgasklappe: Auto (Steuerung durch die DME).");
         return true;
     }
 
@@ -146,8 +146,8 @@ public:
             else if (n == 0 || (errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK)) {
                 while (used_ && (result_[used_ - 1] == '\n' || result_[used_ - 1] == '\r')) --used_;
                 result_[used_] = 0;
-                status(used_ ? result_ : "No result from the diagnostic worker.");
-                if (!strncmp(result_, "Confirmed", 9)) setTiles(pendingMode_);   /* reflect only a confirmed ack */
+                status(used_ ? result_ : "Kein Ergebnis vom Diagnoseauftrag.");
+                if (!strncmp(result_, "Best\344tigt", 9)) setTiles(pendingMode_);   /* reflect only a confirmed ack */
                 close(pipe_); pipe_ = -1;
                 joinWorker();
                 return true;

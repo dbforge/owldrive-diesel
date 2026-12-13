@@ -23,7 +23,7 @@
       <raAction id="65" />
     </actions>
     <models>
-      <imageIdModel id="996" imageId="59991" />     <!-- DDS Performance wordmark (build/brand_pilot.py) -->
+      <imageIdModel id="996" imageId="59991" />     <!-- owl symbol -->
       <imageIdModel id="40" imageId="58000" />
       <imageIdModel id="41" imageId="58001" />
       <imageIdModel id="43" imageId="58011" />
@@ -216,25 +216,25 @@
               <property id="9" value="114" /><property id="10" value="349" />
             </properties>
           </label>
-          <button id="700" text="Reset min/max" action="23">
+          <button id="700" text="Reset Min/Max" action="23">
             <properties>
               <property id="20" value="30" /><property id="21" value="388" />
               <property id="9" value="290" /><property id="10" value="50" />
             </properties>
           </button>
-          <button id="701" text="Knock" action="24">
+          <button id="701" text="Klopfen" action="24">
             <properties>
               <property id="20" value="335" /><property id="21" value="388" />
               <property id="9" value="290" /><property id="10" value="50" />
             </properties>
           </button>
-          <button id="702" text="DID probe" action="27">
+          <button id="702" text="SG-Abfrage" action="27">
             <properties>
               <property id="20" value="640" /><property id="21" value="388" />
               <property id="9" value="290" /><property id="10" value="50" />
             </properties>
           </button>
-          <button id="703" text="Customise" action="30">
+          <button id="703" text="Anpassen" action="30">
             <properties>
               <property id="20" value="945" /><property id="21" value="388" />
               <property id="9" value="290" /><property id="10" value="50" />
@@ -245,7 +245,7 @@
           </image>
         </components>
       </hmiState>
-      <hmiState id="101" parentId="100" text="Tuning Owl - Knock">
+      <hmiState id="101" parentId="100" text="Tuning Owl - Klopfen">
         <components>
           <label id="600" model="69">
             <properties>
@@ -253,7 +253,7 @@
               <property id="9" value="880" /><property id="10" value="50" />
             </properties>
           </label>
-          <button id="710" text="Reset min/max" action="23">
+          <button id="710" text="Reset Min/Max" action="23">
             <properties>
               <property id="20" value="950" /><property id="21" value="2" />
               <property id="9" value="290" /><property id="10" value="50" />
@@ -333,27 +333,27 @@
           </label>
         </components>
       </hmiState>
-      <hmiState id="102" parentId="100" text="Tuning Owl - DID probe">
+      <hmiState id="102" parentId="100" text="Tuning Owl - SG-Abfrage">
         <components>
-          <label id="630" text="DID probe (read-only)">
+          <label id="630" text="SG-Abfrage (nur lesen)">
             <properties>
               <property id="20" value="40" /><property id="21" value="8" />
               <property id="9" value="420" /><property id="10" value="50" />
             </properties>
           </label>
-          <button id="711" text="Probe" action="26">
+          <button id="711" text="Abfragen" action="26">
             <properties>
               <property id="20" value="480" /><property id="21" value="4" />
               <property id="9" value="240" /><property id="10" value="56" />
             </properties>
           </button>
-          <button id="712" text="Prev page" action="28">
+          <button id="712" text="Zurück" action="28">
             <properties>
               <property id="20" value="740" /><property id="21" value="4" />
               <property id="9" value="240" /><property id="10" value="56" />
             </properties>
           </button>
-          <button id="713" text="Next page" action="29">
+          <button id="713" text="Weiter" action="29">
             <properties>
               <property id="20" value="1000" /><property id="21" value="4" />
               <property id="9" value="240" /><property id="10" value="56" />
@@ -367,39 +367,39 @@
           </label>
         </components>
       </hmiState>
-      <hmiState id="103" parentId="100" text="Tuning Owl - Customise">
+      <hmiState id="103" parentId="100" text="Tuning Owl - Anpassen">
         <components>
-          <button id="720" text="Next row" action="60">
+          <button id="720" text="Nächste Zeile" action="60">
             <properties>
               <property id="20" value="30" /><property id="21" value="6" />
               <property id="9" value="300" /><property id="10" value="54" />
             </properties>
           </button>
-          <button id="721" text="Previous row" action="61">
+          <button id="721" text="Vorherige Zeile" action="61">
             <properties>
               <property id="20" value="30" /><property id="21" value="68" />
               <property id="9" value="300" /><property id="10" value="54" />
             </properties>
           </button>
-          <button id="722" text="Change value" action="62">
+          <button id="722" text="Wert ändern" action="62">
             <properties>
               <property id="20" value="30" /><property id="21" value="130" />
               <property id="9" value="300" /><property id="10" value="54" />
             </properties>
           </button>
-          <button id="723" text="Move up" action="63">
+          <button id="723" text="Nach oben" action="63">
             <properties>
               <property id="20" value="30" /><property id="21" value="192" />
               <property id="9" value="300" /><property id="10" value="54" />
             </properties>
           </button>
-          <button id="724" text="Move down" action="64">
+          <button id="724" text="Nach unten" action="64">
             <properties>
               <property id="20" value="30" /><property id="21" value="254" />
               <property id="9" value="300" /><property id="10" value="54" />
             </properties>
           </button>
-          <button id="725" text="Defaults" action="65">
+          <button id="725" text="Standard" action="65">
             <properties>
               <property id="20" value="30" /><property id="21" value="316" />
               <property id="9" value="300" /><property id="10" value="54" />

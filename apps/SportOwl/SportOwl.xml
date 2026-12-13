@@ -8,7 +8,6 @@
       <raAction id="23" />
     </actions>
     <models>
-      <imageIdModel id="995" imageId="59990" />     <!-- DDS Performance wordmark (build/brand_pilot.py) -->
       <imageIdModel id="84" imageId="62310" />
       <imageIdModel id="68" imageId="62220" />
       <imageIdModel id="80" imageId="62300" />
@@ -49,7 +48,7 @@
             <properties><property id="20" value="70" /><property id="21" value="86" /><property id="9" value="308" /><property id="10" value="10" /><property id="3" value="true" /></properties>
           </image>
           <label id="350" model="50">
-            <properties><property id="20" value="70" /><property id="21" value="36" /><property id="9" value="290" /><property id="10" value="50" /></properties>
+            <properties><property id="20" value="70" /><property id="21" value="36" /><property id="9" value="360" /><property id="10" value="50" /></properties>
           </label>
           <image id="381" model="81">
             <properties><property id="20" value="50" /><property id="21" value="258" /><property id="9" value="400" /><property id="10" value="84" /><property id="3" value="true" /></properties>
@@ -61,7 +60,7 @@
             <properties><property id="20" value="70" /><property id="21" value="258" /><property id="9" value="308" /><property id="10" value="10" /><property id="3" value="true" /></properties>
           </image>
           <label id="351" model="51">
-            <properties><property id="20" value="70" /><property id="21" value="208" /><property id="9" value="290" /><property id="10" value="50" /></properties>
+            <properties><property id="20" value="70" /><property id="21" value="208" /><property id="9" value="360" /><property id="10" value="50" /></properties>
           </label>
           <image id="382" model="82">
             <properties><property id="20" value="880" /><property id="21" value="86" /><property id="9" value="400" /><property id="10" value="84" /><property id="3" value="true" /></properties>
@@ -73,7 +72,7 @@
             <properties><property id="20" value="900" /><property id="21" value="86" /><property id="9" value="308" /><property id="10" value="10" /><property id="3" value="true" /></properties>
           </image>
           <label id="352" model="52">
-            <properties><property id="20" value="900" /><property id="21" value="36" /><property id="9" value="290" /><property id="10" value="50" /></properties>
+            <properties><property id="20" value="900" /><property id="21" value="36" /><property id="9" value="330" /><property id="10" value="50" /></properties>
           </label>
           <image id="383" model="83">
             <properties><property id="20" value="880" /><property id="21" value="258" /><property id="9" value="400" /><property id="10" value="84" /><property id="3" value="true" /></properties>
@@ -85,20 +84,17 @@
             <properties><property id="20" value="900" /><property id="21" value="258" /><property id="9" value="308" /><property id="10" value="10" /><property id="3" value="true" /></properties>
           </image>
           <label id="353" model="53">
-            <properties><property id="20" value="900" /><property id="21" value="208" /><property id="9" value="290" /><property id="10" value="50" /></properties>
+            <properties><property id="20" value="900" /><property id="21" value="208" /><property id="9" value="330" /><property id="10" value="50" /></properties>
           </label>
           <label id="354" model="54">
             <properties><property id="20" value="485" /><property id="21" value="402" /><property id="9" value="400" /><property id="10" value="50" /></properties>
           </label>
           <label id="355" model="55">
-            <properties><property id="20" value="180" /><property id="21" value="402" /><property id="9" value="290" /><property id="10" value="50" /></properties>
+            <properties><property id="20" value="30" /><property id="21" value="402" /><property id="9" value="290" /><property id="10" value="50" /></properties>
           </label>
-          <button id="30" text="Reset peaks" action="23">
-            <properties><property id="20" value="990" /><property id="21" value="392" /><property id="9" value="250" /><property id="10" value="50" /></properties>
+          <button id="30" text="Max. zurücksetzen" action="23">
+            <properties><property id="20" value="950" /><property id="21" value="392" /><property id="9" value="290" /><property id="10" value="50" /></properties>
           </button>
-          <image id="9950" model="995">
-            <properties><property id="20" value="30" /><property id="21" value="409" /><property id="9" value="133" /><property id="10" value="36" /><property id="3" value="true" /></properties>
-          </image>
         </components>
       </hmiState>
     </hmiStates>

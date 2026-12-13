@@ -102,10 +102,13 @@ static const fs_font *pick(int size) {
     for (i = 0; i < fs_font_count; ++i) { int d = fs_fonts[i].size - size; if (d < 0) d = -d; if (d < bd) { bd = d; best = i; } }
     return &fs_fonts[best];
 }
-static int gi(unsigned char c) {                               /* glyph index: ASCII 32..126, then degree, middle dot */
+static int gi(unsigned char c) {        /* glyph index: ASCII 32..126, degree, middle dot, then the German letters */
+    static const unsigned char de[7] = { 0xC4, 0xD6, 0xDC, 0xE4, 0xF6, 0xFC, 0xDF };   /* tools/fs_font_umlauts.py */
+    int i;
     if (c >= 32 && c < 127) return c - 32;
     if (c == 0xB0) return 95;
     if (c == 0xB7) return 96;
+    for (i = 0; i < 7; ++i) if (c == de[i]) return 97 + i;
     return '?' - 32;
 }
 int fs_text_w(const char *s, int size) {

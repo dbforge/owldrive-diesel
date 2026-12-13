@@ -111,7 +111,7 @@ def run_once(binary, mode, secs=3):
 
     threading.Thread(target=gw, daemon=True).start()
     r = subprocess.run([binary, "--host", "127.0.0.1", "--port", str(port), "--secs", str(secs), "--mode", "open"],
-                       capture_output=True, text=True, timeout=secs + 16)
+                       capture_output=True, text=True, encoding="latin-1", timeout=secs + 16)   # head-unit texts are Latin-1
     line = (r.stdout or "").strip().splitlines()[0] if (r.stdout or "").strip() else ""
     srv.close()
     print(mode, "frame:", line, "| requests:", count)

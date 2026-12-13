@@ -15,6 +15,7 @@
 #include "gw_resolve.h"
 #include "sport_data.h"
 #include "cds_ext.h"
+#include "units_de.h"
 #include <pthread.h>
 #include <signal.h>
 #include <stdio.h>
@@ -66,8 +67,8 @@ class SportOwl : public bmw::PluginApp {
         if (scaleImg_[k] != id) { updateModel(model, bmw::ImageID(id)); scaleImg_[k] = id; }
     }
     void loadScales() {
-        scale_[0] = 0; scale_[1] = 0; scale_[2] = 0;            /* 40 psi, 700 Nm, 600 hp until the car shows more */
-        FILE *fp = fopen("/var/opt/hmi/data/ID5/Plugins/SportOwl/scales2.prefs", "r");
+        scale_[0] = 0; scale_[1] = 0; scale_[2] = 0;            /* 2,0 bar, 700 Nm, 600 PS until the car shows more */
+        FILE *fp = fopen("/var/opt/hmi/data/ID5/Plugins/SportOwl/scales3.prefs", "r");
         if (!fp) return;
         int a = fgetc(fp), b = fgetc(fp), c = fgetc(fp); fclose(fp);
         if (a >= '0' && a <= '2') scale_[0] = (unsigned char)(a - '0');
@@ -75,7 +76,7 @@ class SportOwl : public bmw::PluginApp {
         if (c >= '0' && c <= '4') scale_[2] = (unsigned char)(c - '0');
     }
     void saveScales() {
-        FILE *fp = fopen("/var/opt/hmi/data/ID5/Plugins/SportOwl/scales2.prefs", "w");
+        FILE *fp = fopen("/var/opt/hmi/data/ID5/Plugins/SportOwl/scales3.prefs", "w");
         if (!fp) return;
         fputc('0' + scale_[0], fp); fputc('0' + scale_[1], fp); fputc('0' + scale_[2], fp); fputc(10, fp); fclose(fp);
     }
@@ -121,53 +122,55 @@ class SportOwl : public bmw::PluginApp {
         char b[64];
         int ok;
         /* bar sizes: a value above the bar moves it to the next size, remembered for this car */
-        static const int kBoost[3] = {40, 50, 60}, kTq[5] = {700, 800, 1000, 1200, 1400}, kHp[5] = {600, 800, 1000, 1200, 1400};
+        /* German units (2026-12-13): boost in mbar, power in PS; pictures from tools/de_images_sport.py */
+        static const int kBoost[3] = {2000, 2500, 3000}, kTq[5] = {700, 800, 1000, 1200, 1400}, kPs[5] = {600, 800, 1000, 1200, 1400};
         static const unsigned kBoostImg[3] = {62322u, 62300u, 62323u}, kTqImg[5] = {62334u, 62302u, 62332u, 62333u, 62335u},
-                              kHpImg[5] = {62342u, 62303u, 62343u, 62344u, 62345u};
+                              kPsImg[5] = {62342u, 62303u, 62343u, 62344u, 62345u};
+        const int mbar = de_mbar_from_cpsi(f.boost_cpsi), mbarPeak = de_mbar_from_cpsi(f.boost_peak_cpsi);
+        const int ps = de_ps_from_hp(f.hp), psPeak = de_ps_from_hp(f.hp_peak);
         if (f.connected) {
             bool grew = false;
-            while (scale_[0] < 2 && f.boost_cpsi > kBoost[scale_[0]] * 100) { ++scale_[0]; grew = true; }
+            while (scale_[0] < 2 && mbar > kBoost[scale_[0]]) { ++scale_[0]; grew = true; }
             while (scale_[1] < 4 && f.torque_Nm > kTq[scale_[1]]) { ++scale_[1]; grew = true; }
-            while (scale_[2] < 4 && f.hp > kHp[scale_[2]]) { ++scale_[2]; grew = true; }
+            while (scale_[2] < 4 && ps > kPs[scale_[2]]) { ++scale_[2]; grew = true; }
             if (grew) saveScales();
         }
-        scaleImage(0u, 80u, kBoostImg[scale_[0]]); scaleImage(1u, 82u, kTqImg[scale_[1]]); scaleImage(2u, 83u, kHpImg[scale_[2]]);
-        const int hiBoost = kBoost[scale_[0]] * 100, hiTq = kTq[scale_[1]], hiHp = kHp[scale_[2]];
+        scaleImage(0u, 80u, kBoostImg[scale_[0]]); scaleImage(1u, 82u, kTqImg[scale_[1]]); scaleImage(2u, 83u, kPsImg[scale_[2]]);
+        const int hiBoost = kBoost[scale_[0]], hiTq = kTq[scale_[1]], hiPs = kPs[scale_[2]];
         /* boost */
         ok = f.connected && (f.valid & (1u << SP_BOOST));
-        image(0u, kFill0 + (ok ? sport_step_scaled(f.boost_cpsi, hiBoost) : 0u));
-        image(4u, kPeak0 + sport_step_scaled(f.boost_peak_cpsi, hiBoost));
-        if (ok) { int v = f.boost_cpsi, a = v < 0 ? -v : v;
-                  snprintf(b, sizeof b, "Boost %s%d.%d psi", v < 0 ? "-" : "", a / 100, (a / 10) % 10); }
-        else strcpy(b, "Boost --");
+        image(0u, kFill0 + (ok ? sport_step_scaled(mbar, hiBoost) : 0u));
+        image(4u, kPeak0 + sport_step_scaled(mbarPeak, hiBoost));
+        if (ok) { char v[16]; de_fixed(v, sizeof v, mbar / 10, 2); snprintf(b, sizeof b, "Ladedruck %s bar", v); }
+        else strcpy(b, "Ladedruck --");
         text(0u, b);
         /* oil temperature */
         ok = f.connected && (f.valid & (1u << SP_OILT));
         image(1u, kFill0 + (ok ? sport_step_oil(f.oilt_C) : 0u));
         image(5u, kPeak0 + sport_step_oil(f.oilt_peak_C));
-        if (ok) snprintf(b, sizeof b, "Oil %d C", f.oilt_C); else strcpy(b, "Oil --");
+        if (ok) snprintf(b, sizeof b, "\326ltemp. %d \260C", f.oilt_C); else strcpy(b, "\326ltemp. --");
         text(1u, b);
         /* torque */
         ok = f.connected && (f.valid & (1u << SP_TORQUE));
         image(2u, kFill0 + (ok ? sport_step_scaled(f.torque_Nm, hiTq) : 0u));
         image(6u, kPeak0 + sport_step_scaled(f.torque_peak_Nm, hiTq));
-        if (ok) snprintf(b, sizeof b, "Torque %d Nm", f.torque_Nm); else strcpy(b, "Torque --");
+        if (ok) snprintf(b, sizeof b, "Drehmoment %d Nm", f.torque_Nm); else strcpy(b, "Drehmoment --");
         text(2u, b);
         /* power = torque x rpm / 7121 (needs both) */
         ok = f.connected && (f.valid & (1u << SP_TORQUE)) && (f.valid & (1u << SP_RPM));
-        image(3u, kFill0 + (ok ? sport_step_scaled(f.hp, hiHp) : 0u));
-        image(7u, kPeak0 + sport_step_scaled(f.hp_peak, hiHp));
-        if (ok) snprintf(b, sizeof b, "Power %d hp", f.hp); else strcpy(b, "Power --");
+        image(3u, kFill0 + (ok ? sport_step_scaled(ps, hiPs) : 0u));
+        image(7u, kPeak0 + sport_step_scaled(psPeak, hiPs));
+        if (ok) snprintf(b, sizeof b, "Leistung %d PS", ps); else strcpy(b, "Leistung --");
         text(3u, b);
         /* g-meter (up = accelerating) */
         ok = f.connected && (f.valid & (1u << SP_SPEED));
         image(8u, kDot0 + (ok ? sport_step_g(-f.long_mg) : (unsigned)SPORT_STEPS / 2u));   /* dot moves against the acceleration (car test 2026-12-05) */
         if (ok) { int v = f.long_mg, a = v < 0 ? -v : v, p = f.g_peak_mg;
-                  snprintf(b, sizeof b, "%s%d.%02d g  pk %d.%02d", v < 0 ? "-" : "", a / 1000, (a / 10) % 100, p / 1000, (p / 10) % 100); }
+                  snprintf(b, sizeof b, "%s%d,%02d g  Max. %d,%02d g", v < 0 ? "-" : "", a / 1000, (a / 10) % 100, p / 1000, (p / 10) % 100); }
         else strcpy(b, "-- g");
         text(4u, b);
         /* status line: connection, else the raw CDS acceleration payload when the car sends one */
-        if (!f.connected) text(5u, "Gateway: connecting...");
+        if (!f.connected) text(5u, "Verbinde...");
         else text(5u, "");                              /* raw CDS text removed (car test 2026-12-04) */
     }
 

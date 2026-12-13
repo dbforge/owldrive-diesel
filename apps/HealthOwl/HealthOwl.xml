@@ -17,31 +17,30 @@
       <raAction id="24" />   <!-- full scan -->
     </actions>
     <models>
-      <imageIdModel id="995" imageId="59990" />     <!-- DDS Performance wordmark (build/brand_pilot.py) -->
       <raDataModel id="50" modelType="Richtext" />   <!-- status / paginated scan report -->
     </models>
     <hmiStates>
       <hmiState id="100" text="Health Owl">
         <components>
-          <button id="201" text="Primary scan" action="21">
+          <button id="201" text="Schnelltest" action="21">
             <properties>
               <property id="20" value="320" /><property id="21" value="4" />
               <property id="9" value="270" /><property id="10" value="56" />
             </properties>
           </button>
-          <button id="212" text="Full scan" action="24">
+          <button id="212" text="Volltest" action="24">
             <properties>
               <property id="20" value="600" /><property id="21" value="4" />
               <property id="9" value="210" /><property id="10" value="56" />
             </properties>
           </button>
-          <button id="210" text="Prev page" action="22">
+          <button id="210" text="Seite zurück" action="22">
             <properties>
               <property id="20" value="820" /><property id="21" value="4" />
               <property id="9" value="205" /><property id="10" value="56" />
             </properties>
           </button>
-          <button id="211" text="Next page" action="23">
+          <button id="211" text="Seite weiter" action="23">
             <properties>
               <property id="20" value="1035" /><property id="21" value="4" />
               <property id="9" value="205" /><property id="10" value="56" />
@@ -49,13 +48,10 @@
           </button>
           <label id="202" model="50">
             <properties>
-              <property id="20" value="40" /><property id="21" value="66" />
+              <property id="20" value="40" /><property id="21" value="22" />
               <property id="9" value="1200" /><property id="10" value="386" />
             </properties>
           </label>
-          <image id="9950" model="995">
-            <properties><property id="20" value="40" /><property id="21" value="22" /><property id="9" value="133" /><property id="10" value="36" /><property id="3" value="true" /></properties>
-          </image>
         </components>
       </hmiState>
     </hmiStates>

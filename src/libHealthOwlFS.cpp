@@ -106,22 +106,22 @@ class HealthOwlFS : public bmw::PluginApp {
 
         /* plain fallback page */
         if (page_ == 1) {
-            static const char *const pad[] = { "n/a", "OK", "WORN", "sensor invalid" };
-            if (!res_.info) { text(0u, active_ ? "Vehicle info: scanning..." : "Vehicle info: press Scan first."); text(1u, ""); text(2u, ""); return; }
-            snprintf(b, sizeof b, "VIN %s", res_.vin[0] ? res_.vin : "n/a"); text(0u, b);
-            if (res_.mil < 0) snprintf(b, sizeof b, "Readiness: n/a");
-            else snprintf(b, sizeof b, "Warning lamp %s, %d emission codes, self-tests ready %d of %d", res_.mil ? "ON" : "off", res_.obd_dtc, res_.mon_ready, res_.mon_total);
+            static const char *const pad[] = { "k. A.", "OK", "VERSCHLISSEN", "Sensor ung\374ltig" };
+            if (!res_.info) { text(0u, active_ ? "Fahrzeugdaten: Suchlauf l\344uft ..." : "Fahrzeugdaten: zuerst einen Test starten."); text(1u, ""); text(2u, ""); return; }
+            snprintf(b, sizeof b, "FIN %s", res_.vin[0] ? res_.vin : "k. A."); text(0u, b);
+            if (res_.mil < 0) snprintf(b, sizeof b, "Abgas-Selbsttests: k. A.");
+            else snprintf(b, sizeof b, "Kontrollleuchte %s, %d Abgasfehler, Selbsttests %d von %d bereit", res_.mil ? "AN" : "aus", res_.obd_dtc, res_.mon_ready, res_.mon_total);
             text(1u, b);
-            snprintf(b, sizeof b, "Brake pads: front %s, rear %s", pad[res_.pad_front + 1], pad[res_.pad_rear + 1]); text(2u, b);
+            snprintf(b, sizeof b, "Bremsbel\344ge: vorn %s, hinten %s", pad[res_.pad_front + 1], pad[res_.pad_rear + 1]); text(2u, b);
             return;
         }
-        if (!started_) { text(0u, "Primary: the main units. Full: all (read-only)."); text(1u, ""); text(2u, ""); return; }
-        snprintf(b, sizeof b, "%s %d units: %d with faults, %d clean, %d no answer", active_ ? "Scanning..." : "Scanned", scanned, faults, clean, silent);
+        if (!started_) { text(0u, "Schnelltest: Hauptsteuerger\344te. Volltest: alle (nur lesen)."); text(1u, ""); text(2u, ""); return; }
+        snprintf(b, sizeof b, "%s %d SG: %d mit Fehlern, %d fehlerfrei, %d ohne Antwort", active_ ? "Suchlauf ..." : "Gepr\374ft:", scanned, faults, clean, silent);
         text(0u, b);
         if (st.n[6] > 0) {
-            snprintf(b, sizeof b, "# %s: %d code%s", HU_LONG[sel_], st.n[6], st.n[6] == 1 ? "" : "s"); text(1u, b);
+            snprintf(b, sizeof b, "# %s: %d Fehler", HU_LONG[sel_], st.n[6]); text(1u, b);
             snprintf(b, sizeof b, "%s %s %s %s", st.s[0], st.n[6] > 1 ? st.s[1] : "", st.n[6] > 2 ? st.s[2] : "", st.n[6] > 3 ? st.s[3] : ""); text(2u, b);
-        } else { text(1u, faults ? "" : (active_ ? "" : "No fault codes stored.")); text(2u, ""); }
+        } else { text(1u, faults ? "" : (active_ ? "" : "Keine Fehler gespeichert.")); text(2u, ""); }
     }
 
     bool doScan(const bmw::Parcel &) { return startScan(0); }      /* PRIMARY SCAN */
@@ -189,7 +189,7 @@ public:
         a.m_exec = &Action::execImpl<HealthOwlFS, &HealthOwlFS::focusInfo>; addHandler(6023u, a);
         a.m_exec = &Action::execImpl<HealthOwlFS, &HealthOwlFS::onVis>;     addHandler(100u, 1u, a);   /* event 1 = page really entered (focus); event 11 is only the menu preview (car 2026-12-04) */
         memset(txt_, 0, sizeof txt_); visible_ = false; page_ = 0;
-        text(0u, "Health Owl FS: open, then press Scan.");
+        text(0u, "Health Owl FS: \366ffnen, dann Test starten.");
         return true;
     }
     virtual bool invokeDataUpdate(unsigned key, const bmw::Parcel &data) {

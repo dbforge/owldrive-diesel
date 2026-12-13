@@ -21,10 +21,12 @@ int main(void) {
     f.rail_cbar = 20000; f.load_pct_x10 = 650; f.tps_pct_x10 = 800; f.timing_ddeg = 150;
     f.long_mg = 350; f.stft_pct_x10 = -50; f.ltft_pct_x10 = 30; f.boost_peak_cpsi = 2250;   /* tiles added 2026-11-30 */
     f.oilt_dC = 1050;           /* engine oil temperature, added 2026-12-08 */
-    unsigned exp_step[TD_CAT] = {21, 18, 13, 21, 22, 18, 16, 15, 18, 21, 26, 16, 22, 13, 18, 27, 22};
-    const char *exp_txt[TD_CAT] = {"15.0 psi", "4000", "120 kph", "4.5 bar", "90 C", "85 C", "30 C",
-                                   "14.7", "200 bar", "65 %", "80 %", "15.0 deg",
-                                   "0.35 g", "-5.0 %", "3.0 %", "22.5 psi", "105 C"};
+    /* German units (2026-12-13): boost 1500 centi-psi = 1034 mbar, peak 2250 = 1551 mbar; AFR 14.7 = lambda 1,00;
+     * steps: boost -0,5..3,0 bar, rpm 0..5500, lambda 0,5..2,0, rail 0..2500 bar */
+    unsigned exp_step[TD_CAT] = {14, 23, 13, 21, 22, 18, 16, 11, 3, 21, 26, 16, 22, 13, 18, 19, 22};
+    const char *exp_txt[TD_CAT] = {"1,03 bar", "4000", "120 km/h", "4,5 bar", "90 \260C", "85 \260C", "30 \260C",
+                                   "1,00", "200 bar", "65 %", "80 %", "15,0 \260KW",
+                                   "0,35 g", "-5,0 %", "3,0 %", "1,55 bar", "105 \260C"};
     unsigned i;
     for (i = 0; i < (unsigned)TD_CAT; ++i) {
         unsigned step = 99; char t[40];
@@ -36,7 +38,7 @@ int main(void) {
     }
     { unsigned step = 99; char t[40]; f.boost_cpsi = 5000; trackdial_compute(&f, 0, &step, t, sizeof t);
       ck("BOOST clamp-high -> step 32", step == 32); f.boost_cpsi = 1500; }
-    { unsigned step = 99; char t[40]; f.rail_cbar = 40000; trackdial_compute(&f, 8, &step, t, sizeof t);
+    { unsigned step = 99; char t[40]; f.rail_cbar = 300000; trackdial_compute(&f, 8, &step, t, sizeof t);
       ck("RAIL clamp-high -> step 32", step == 32); f.rail_cbar = 20000; }
     { unsigned step = 99; char t[40]; int ok = trackdial_compute(&f, TD_CAT, &step, t, sizeof t);
       ck("out-of-catalog index -> 0 + empty", ok == 0 && step == 0 && t[0] == 0); }

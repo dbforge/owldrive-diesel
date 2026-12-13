@@ -43,7 +43,7 @@ struct ReqCtx { char host[16]; unsigned port; unsigned value; char out[200]; vol
 extern "C" void *xdrivefs_request(void *arg) {
     ReqCtx *c = static_cast<ReqCtx *>(arg);
     int lock = gw_reserve();                 /* one diagnostic client at a time, as in the pilot app */
-    if (lock < 0) { strncpy(c->out, "Diagnostics busy. Try again.", sizeof c->out - 1); }
+    if (lock < 0) { strncpy(c->out, "Diagnose belegt. Bitte erneut versuchen.", sizeof c->out - 1); }
     else {
         hsfz_set_cancel(c->cancel);
         xdrive_g30_run(c->host, c->port, XDRIVE_ACTION_SET, c->value, c->out, sizeof c->out);
@@ -105,25 +105,25 @@ class XDriveOwlFS : public bmw::PluginApp {
         st.n[5] = f.rear_nm; st.n[6] = f.front_pct; st.n[7] = f.ratio_x1000; st.n[8] = f.total_nm; st.n[9] = f.ratio_src;
         st.n[10] = want_; st.n[11] = ractive_ ? 1 : 0;
         if (f.connected && (f.valid & 4u) && !(f.valid & 3u)) { if (noCase_ < 1000) ++noCase_; } else noCase_ = 0;
-        if (ractive_) twoLines(want_ ? "Restoring all-wheel drive..." : "Switching to rear-wheel drive...", st.s[0], st.s[1]);
+        if (ractive_) twoLines(want_ ? "Allrad wird wiederhergestellt ..." : "Umschalten auf Heckantrieb ...", st.s[0], st.s[1]);
         else if (msgTicks_ > 0) twoLines(msg_, st.s[0], st.s[1]);
-        else if (noCase_ > 80) twoLines("No xDrive transfer case answers on this car.", st.s[0], st.s[1]);   /* ~5 s without an answer */
+        else if (noCase_ > 80) twoLines("Kein xDrive-Verteilergetriebe antwortet in diesem Fahrzeug.", st.s[0], st.s[1]);   /* ~5 s without an answer */
         session_.send(kRoot, st);
 
         /* plain fallback page */
-        if (ractive_) { text(0u, want_ ? "Restoring all-wheel drive..." : "Switching to rear-wheel drive..."); text(1u, ""); text(2u, ""); return; }
+        if (ractive_) { text(0u, want_ ? "Allrad wird wiederhergestellt ..." : "Umschalten auf Heckantrieb ..."); text(1u, ""); text(2u, ""); return; }
         if (page_ == 1) {
-            text(0u, want_ ? "Restore all-wheel drive?" : "Switch to rear-wheel drive until the next ignition cycle?");
-            text(1u, "Only when the car is stationary and in Park."); text(2u, "First key = Cancel, second key = Confirm."); return;
+            text(0u, want_ ? "Allrad wiederherstellen?" : "Bis zum n\344chsten Motorstart auf Heckantrieb umschalten?");
+            text(1u, "Nur im Stillstand und in Stellung P."); text(2u, "Erste Taste = Abbrechen, zweite Taste = Best\344tigen."); return;
         }
         if (msgTicks_ > 0) { text(0u, msg_); text(1u, ""); text(2u, ""); return; }
-        if (!f.connected) { text(0u, "Gateway: connecting..."); text(1u, ""); text(2u, ""); return; }
-        snprintf(b, sizeof b, "%s    %d km/h    %u rpm", st.n[3] == 1 ? "AWD" : st.n[3] == 0 ? "RWD" : "--", f.speed_kph < 0 ? 0 : f.speed_kph, f.rpm); text(0u, b);
-        if (st.n[4] >= 0 && st.n[5] >= 0) snprintf(b, sizeof b, "Front %d Nm    Rear %d Nm", st.n[4], st.n[5]);
-        else if (st.n[4] >= 0) snprintf(b, sizeof b, "Front %d Nm    Rear -- Nm", st.n[4]);
-        else snprintf(b, sizeof b, "Front -- Nm    Rear -- Nm");
+        if (!f.connected) { text(0u, "Gateway: verbinde ..."); text(1u, ""); text(2u, ""); return; }
+        snprintf(b, sizeof b, "%s    %d km/h    %u 1/min", st.n[3] == 1 ? "Allrad" : st.n[3] == 0 ? "Heck" : "--", f.speed_kph < 0 ? 0 : f.speed_kph, f.rpm); text(0u, b);
+        if (st.n[4] >= 0 && st.n[5] >= 0) snprintf(b, sizeof b, "VA %d Nm    HA %d Nm", st.n[4], st.n[5]);
+        else if (st.n[4] >= 0) snprintf(b, sizeof b, "VA %d Nm    HA -- Nm", st.n[4]);
+        else snprintf(b, sizeof b, "VA -- Nm    HA -- Nm");
         text(1u, b);
-        if (st.n[6] >= 0) snprintf(b, sizeof b, "Split %d %% front / %d %% rear", st.n[6], 100 - st.n[6]); else snprintf(b, sizeof b, "Split --");
+        if (st.n[6] >= 0) snprintf(b, sizeof b, "Verteilung %d %% vorn / %d %% hinten", st.n[6], 100 - st.n[6]); else snprintf(b, sizeof b, "Verteilung --");
         text(2u, b);
     }
 
@@ -154,7 +154,7 @@ class XDriveOwlFS : public bmw::PluginApp {
         req_.port = kGatewayPort; req_.value = (unsigned)want_; req_.cancel = &rcancel_;
         rcancel_ = 1;
         if (pthread_create(&rtid_, 0, xdrivefs_request, &req_) != 0) {
-            strncpy(msg_, "Could not start the request.", sizeof msg_ - 1); msgTicks_ = kMsgTicks;
+            strncpy(msg_, "Anfrage konnte nicht gestartet werden.", sizeof msg_ - 1); msgTicks_ = kMsgTicks;
             if (visible_) startPoller();
             return;
         }
@@ -162,7 +162,7 @@ class XDriveOwlFS : public bmw::PluginApp {
     }
     void finishRequest() {                            /* called from the UI tick once the worker is done */
         pthread_join(rtid_, 0); ractive_ = false;
-        strncpy(msg_, req_.out[0] ? req_.out : "No result from the diagnostic worker.", sizeof msg_ - 1); msg_[sizeof msg_ - 1] = 0;
+        strncpy(msg_, req_.out[0] ? req_.out : "Kein Ergebnis von der Diagnose.", sizeof msg_ - 1); msg_[sizeof msg_ - 1] = 0;
         msgTicks_ = kMsgTicks;
         if (visible_) startPoller();
     }
@@ -175,7 +175,7 @@ class XDriveOwlFS : public bmw::PluginApp {
             if (k == 1) {
                 xdrive_frame f = snapshot();
                 if ((f.valid & 8u) && f.speed_kph > 0) {        /* moving: say so at once, no request, the reader keeps running */
-                    strncpy(msg_, "Only when the car is stationary and in Park.", sizeof msg_ - 1); msg_[sizeof msg_ - 1] = 0;
+                    strncpy(msg_, "Nur im Stillstand und in Stellung P.", sizeof msg_ - 1); msg_[sizeof msg_ - 1] = 0;
                     msgTicks_ = kMsgTicks;
                 } else startRequest();
             }
@@ -215,7 +215,7 @@ public:
         a.m_exec = &Action::execImpl<XDriveOwlFS, &XDriveOwlFS::onVis>;       addHandler(100u, 1u, a);   /* event 1 = page really entered */
         memset(&frame_, 0, sizeof frame_); memset(txt_, 0, sizeof txt_);
         visible_ = false; page_ = 0; focus_ = 0; msgTicks_ = 0;
-        text(0u, "xDrive Owl FS: open to start.");
+        text(0u, "xDrive Owl FS: zum Starten \366ffnen.");
         return true;                                  /* nothing runs until the page is entered */
     }
 

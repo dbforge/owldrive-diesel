@@ -3,27 +3,29 @@
 #include <stdio.h>
 #include <string.h>
 
-const char *const TT_UNITS[TT_NUNITS] = {"", "psi", "km/h", "bar", "C", "%", "deg", "g"};
+/* Distinct units in the order of the frame pictures (tools/trackowl_tape_gen.py UNITS); Latin-1 \260 = degree. */
+const char *const TT_UNITS[TT_NUNITS] = {"", "bar", "km/h", "1/min", "\260C", "%", "\260KW", "g"};
 
-/* order = TD_NAMES: BOOST RPM SPEED OILPRESS COOLANT TRANS INTAKE AFR RAIL LOAD THROTTLE TIMING G FUELST FUELLT PEAKBOOST OILTEMP */
+/* order = TD_NAMES: BOOST RPM SPEED OILPRESS COOLANT TRANS INTAKE AFR RAIL LOAD THROTTLE TIMING G FUELST FUELLT PEAKBOOST OILTEMP.
+ * Raw units as trackdial_raw(): boost in mbar, lambda in milli-lambda (German units, 2026-12-13). */
 const tt_def TT_DEF[TT_CAT] = {
-    {"BOOST",    "psi",  200,  100, 1, 0, 0, 0},
-    {"RPM",      "",     500,  1,   0, 1, -1000000, 6500},
-    {"SPEED",    "km/h", 10,   1,   0, 0, 0, 0},
-    {"OIL P",    "bar",  50,   100, 1, 0, 0, 0},
-    {"COOL T",   "C",    100,  10,  0, 1, 700, 1150},      /* user 2026-12-13: 70 .. 115 C */
-    {"TRANS",    "C",    100,  10,  0, 1, 600, 1100},
-    {"INTAKE",   "C",    100,  10,  0, 0, 0, 0},
-    {"AFR",      "",     100,  100, 1, 0, 0, 0},
-    {"RAIL",     "bar",  5000, 100, 0, 0, 0, 0},
-    {"LOAD",     "%",    100,  10,  0, 0, 0, 0},
-    {"THROT",    "%",    100,  10,  0, 0, 0, 0},
-    {"TIMING",   "deg",  50,   10,  1, 0, 0, 0},
-    {"G",        "g",    200,  1000, 2, 0, 0, 0},
-    {"STFT",     "%",    50,   10,  1, 0, 0, 0},
-    {"LTFT",     "%",    50,   10,  1, 0, 0, 0},
-    {"PEAK B",   "psi",  200,  100, 1, 0, 0, 0},
-    {"OIL T",    "C",    100,  10,  0, 1, 700, 1250},      /* user 2026-12-13: 70 .. 125 C */
+    {"LADEDR",   "bar",  500,  1000, 2, 0, 0, 0},
+    {"DREHZ",    "1/min", 500, 1,   0, 1, -1000000, 4500},  /* diesel: red above 4500 1/min (was 6500 for the B58) */
+    {"TEMPO",    "km/h", 10,   1,   0, 0, 0, 0},
+    {"\326LDR.",  "bar",  50,   100, 1, 0, 0, 0},
+    {"K\334HLM.", "\260C", 100,  10,  0, 1, 700, 1150},    /* user 2026-12-13: 70 .. 115 C */
+    {"GETR.",    "\260C", 100,  10,  0, 1, 600, 1100},
+    {"ANSAUG",   "\260C", 100,  10,  0, 0, 0, 0},
+    {"LAMBDA",   "",     100,  1000, 2, 0, 0, 0},
+    {"RAIL",     "bar",  10000, 100, 0, 0, 0, 0},
+    {"LAST",     "%",    100,  10,  0, 0, 0, 0},
+    {"DK",       "%",    100,  10,  0, 0, 0, 0},
+    {"Z\334NDW.", "\260KW", 50,  10,  1, 0, 0, 0},
+    {"BESCHL",   "g",    200,  1000, 2, 0, 0, 0},
+    {"GK KZ",    "%",    50,   10,  1, 0, 0, 0},
+    {"GK LG",    "%",    50,   10,  1, 0, 0, 0},
+    {"MAX LD",   "bar",  500,  1000, 2, 0, 0, 0},
+    {"\326LTEMP", "\260C", 100,  10,  0, 1, 700, 1250},    /* user 2026-12-13: 70 .. 125 C */
 };
 
 unsigned tt_unit_index(unsigned cat) {
@@ -42,8 +44,8 @@ void tt_fmt(char *out, unsigned cap, long raw, long div, int dec) {
     v = raw * scale;                                   /* round to the shown precision, half away from zero */
     v = v >= 0 ? (v + div / 2) / div : -((-v + div / 2) / div);
     neg = v < 0; a = neg ? -v : v; ip = a / scale; fp = a % scale;
-    if (dec == 2)      snprintf(out, cap, "%s%ld.%02ld", neg ? "-" : "", ip, fp);
-    else if (dec == 1) snprintf(out, cap, "%s%ld.%ld", neg ? "-" : "", ip, fp);
+    if (dec == 2)      snprintf(out, cap, "%s%ld,%02ld", neg ? "-" : "", ip, fp);     /* German decimal comma */
+    else if (dec == 1) snprintf(out, cap, "%s%ld,%ld", neg ? "-" : "", ip, fp);
     else               snprintf(out, cap, "%s%ld", neg ? "-" : "", ip);
 }
 

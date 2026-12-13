@@ -1,7 +1,7 @@
 /* TrackOwl (menu page) -- "instrument tapes" (2026-12-13, user-approved concept D; the tile version is
  * libTrackOwl.cpp.tiles_v1). bmw::PluginApp reusing the proven TrackDeck worker (trackdeck_data.c). One engine
  * speed tape + kTapes (7) value tapes; layout math = track_tape.c (host-tested), page + pictures =
- * build/trackowl_tape_gen.py. Tape i shows catalogue value slot_[i] (TD_CAT = 17), chosen on the Configure page
+ * tools/trackowl_tape_gen.py. Tape i shows catalogue value slot_[i] (TD_CAT = 17), chosen on the Configure page
  * and kept in tapes.prefs (8 numbers; the 8th is unused). Numbers are moved with setProperty 20/21 and hidden
  * with property 3: proven in the emulator (51524/95312), NOT yet on the user's framework. READ-ONLY. */
 #include "plugin_factory.h"
@@ -22,17 +22,17 @@ const unsigned kPoll = 0x54444C47u;          /* "TDLG" */
 const unsigned kDataUpdateMessage = 0x40000003u;
 const unsigned kGatewayPort = 6801u;
 const unsigned kUiPeriodMs = 250u;
-const unsigned kShiftRpm = 6500u;            /* shift-light set point for the worker */
+const unsigned kShiftRpm = 4500u;            /* shift-light set point for the worker (diesel; 6500 for the B58) */
 const char kGatewayFile[] = "/var/opt/hmi/data/ID5/Plugins/TrackOwl/gateway-ip.txt";
 const char kPrefsFile[]   = "/var/opt/hmi/data/ID5/Plugins/TrackOwl/tapes.prefs";    /* new page, new defaults: not the old gauges.prefs */
-/* ---- page layout: must match build/trackowl_tape_gen.py ---- */
+/* ---- page layout: must match tools/trackowl_tape_gen.py ---- */
 const unsigned kTapes = 7u;
 const int kRpmCx = 620, kRpmNumY = 24, kTapeX0 = 40, kTapeCy = 258;
 const unsigned kImgVT = 64100u, kImgHT = 64200u, kImgVF = 64300u, kImgHF = 64400u;
 /* Accent colours of this page. Red, Orange and Blue are not offered: red / blue are the 'too high' and 'cold'
  * colours and orange is too close to red (user 2026-12-13). Amber is the default. Value = colour row of the frame pictures in trackowl_tape_gen.py. */
 const unsigned kThemes = 6u;
-const char *const kThemeName[6] = {"Amber", "Green", "Cyan", "Magenta", "Purple", "White"};
+const char *const kThemeName[6] = {"Bernstein", "Gr\374n", "Cyan", "Magenta", "Lila", "Wei\337"};   /* Latin-1 for the head unit */
 const unsigned char kThemeFrame[6] = {4, 2, 3, 8, 9, 1};
 const unsigned char kTapeDefaults[TD_TILES] = {2, 0, 16, 4, 5, 3, 7, 0};   /* SPEED BOOST OIL-TEMP COOLANT TRANS OIL-P AFR; the 8th number is the frame colour (0 = Amber) */
 inline int tapeX(unsigned i) { return kTapeX0 + (int)((i * 1010u + 3u) / 6u); }   /* 150 wide, 18.33 apart */
@@ -89,7 +89,7 @@ class TrackOwl : public bmw::PluginApp {
     bool onVisCfg2(const bmw::Parcel &e) { return onVis(e, 4u); }
 
     void setColorLabel() {
-        char s[48]; snprintf(s, sizeof s, "Gauge color: %s", kThemeName[color_ < kThemes ? color_ : 0u]);
+        char s[48]; snprintf(s, sizeof s, "Rahmenfarbe: %s", kThemeName[color_ < kThemes ? color_ : 0u]);
         updateModel(110u, bmw::BasicString<char>(s));
     }
     void setConfigLabel(unsigned k) {

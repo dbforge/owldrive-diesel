@@ -15,8 +15,9 @@ enum { TR_BOOST, TR_IAT, TR_AFR, TR_RAIL, TR_TIMING, TR_RETARD, TR_TORQUE, TR_RP
 enum { TR_ROWS = 12 };
 
 static const char *const TR_NAME[TR_CAT] = {
-    "Boost psi", "Intake temp C", "AFR", "Rail bar", "Timing deg", "Knock retard", "Torque Nm", "RPM",
-    "HP est", "Coolant C", "Oil press bar", "Oil temp C", "Battery V", "Knock max", "(empty)" };
+    "Ladedruck bar", "Ansaugluft \260C", "Lambda", "Raildruck bar", "Z\374ndwinkel \260KW", "ZW-R\374ckn. \260KW", "Drehmoment Nm",
+    "Drehzahl 1/min", "Leistung PS (ber.)", "K\374hlmittel \260C", "\326ldruck bar", "\326ltemp. \260C", "Batterie V", "Klopfen max",
+    "(leer)" };   /* Latin-1; the menu page shows bar / Lambda / PS (libTuningOwl.cpp converts, tr_fill keeps psi / AFR / hp) */
 
 static const unsigned char TR_DEFAULTS[TR_ROWS] = { TR_BOOST, TR_IAT, TR_AFR, TR_RAIL, TR_TIMING, TR_RETARD,
                                                     TR_TORQUE, TR_RPM, TR_HP, TR_COOL, TR_OILP, TR_OILT };

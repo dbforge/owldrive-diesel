@@ -138,10 +138,10 @@ int main(void) {
     ok("elapsed live ~2000ms @ t=2000", lt_elapsed(&t, 2000) >= 1990 && lt_elapsed(&t, 2000) <= 2010);
 
     /* ---- formatting (truncate to hundredths, cap at timeout) ---- */
-    lt_format_seconds(5000, s, sizeof s);  ok("fmt 5000 -> 5.00",   !strcmp(s, "5.00"));
-    lt_format_seconds(5432, s, sizeof s);  ok("fmt 5432 -> 5.43",   !strcmp(s, "5.43"));
-    lt_format_seconds(12340, s, sizeof s); ok("fmt 12340 -> 12.34", !strcmp(s, "12.34"));
-    lt_format_seconds(70000, s, sizeof s); ok("fmt 70000 -> 60.00 (cap)", !strcmp(s, "60.00"));
+    lt_format_seconds(5000, s, sizeof s);  ok("fmt 5000 -> 5,00",   !strcmp(s, "5,00"));
+    lt_format_seconds(5432, s, sizeof s);  ok("fmt 5432 -> 5,43",   !strcmp(s, "5,43"));
+    lt_format_seconds(12340, s, sizeof s); ok("fmt 12340 -> 12,34", !strcmp(s, "12,34"));
+    lt_format_seconds(70000, s, sizeof s); ok("fmt 70000 -> 60,00 (cap)", !strcmp(s, "60,00"));
 
     /* ---- lt_is_better ---- */
     ok("better: first record", lt_is_better(5000, 0) == 1);

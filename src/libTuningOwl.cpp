@@ -22,6 +22,7 @@
 #include "tuning_rows.h"
 #include "gauge_prefs.h"         /* row selection persistence (host-tested) */
 #include "cds_ext.h"
+#include "units_de.h"           /* German units: PS */
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
@@ -67,7 +68,7 @@ extern "C" void *tuning_dbg_thread(void *arg) {
     DbgCtx *c = static_cast<DbgCtx *>(arg);
     char buf[4096]; buf[0] = 0;
     int lock = gw_reserve();                  /* one diagnostic client at a time (coexist with other apps) */
-    if (lock < 0) strncpy(buf, "Diagnostics busy. Try again.", sizeof buf - 1);
+    if (lock < 0) strncpy(buf, "Diagnose belegt. Bitte erneut versuchen.", sizeof buf - 1);
     else { tuning_debug_report(c->host, c->port, buf, sizeof buf, c->cancel); close(lock); }
     unsigned n = 0; while (n < sizeof buf && buf[n]) ++n;
     if (n) { ssize_t w = write(c->writefd, buf, n); (void)w; }
@@ -89,13 +90,27 @@ void cellnum(char *b, unsigned n, int v, int scale) {
     if (strlen(b) > (size_t)CELL_MAX) b[CELL_MAX] = 0;
 }
 
-/* signed fixed-point integer (v / scale) -> "W.D.."; scale 1=int, 10=.1, 100=.01, 1000=.001 */
+/* signed fixed-point integer (v / scale) -> "W,D.." (German decimal comma); scale 1=int, 10=.1, 100=.01, 1000=.001 */
 void fxnum(char *b, unsigned n, int v, int scale) {
     int a = v < 0 ? -v : v; const char *s = v < 0 ? "-" : "";
     if (scale <= 1)        snprintf(b, n, "%s%d", s, a);
-    else if (scale == 10)  snprintf(b, n, "%s%d.%d", s, a / 10, a % 10);
-    else if (scale == 100) snprintf(b, n, "%s%d.%02d", s, a / 100, a % 100);
-    else                   snprintf(b, n, "%s%d.%03d", s, a / 1000, a % 1000);
+    else if (scale == 10)  snprintf(b, n, "%s%d,%d", s, a / 10, a % 10);
+    else if (scale == 100) snprintf(b, n, "%s%d,%02d", s, a / 100, a % 100);
+    else                   snprintf(b, n, "%s%d,%03d", s, a / 1000, a % 1000);
+}
+
+/* German units for the menu page (tr_fill keeps psi / AFR / hp, which the full-screen page also uses):
+ * boost in bar from the raw hPa (centibar, scale 100), Lambda = AFR / 14.7, PS from hp. Literal divisors only. */
+void de_row(unsigned idx, const tuning_frame *f, tr_row *w) {
+    if (idx == (unsigned)TR_BOOST) {
+        int baro = f->baro_hpa > 0 ? f->baro_hpa : 1013;
+        w->tgt = (f->boost_tgt_hpa - baro) / 10; w->act = (f->boost_act_hpa - baro) / 10;
+        w->lo = (f->mm[MM_BOOST].lo - baro) / 10; w->hi = (f->mm[MM_BOOST].hi - baro) / 10; w->scale = 100;
+    } else if (idx == (unsigned)TR_AFR) {
+        w->tgt = w->tgt * 100 / 1470; w->act = w->act * 100 / 1470; w->lo = w->lo * 100 / 1470; w->hi = w->hi * 100 / 1470;
+    } else if (idx == (unsigned)TR_HP) {
+        w->tgt = de_ps_from_hp(w->tgt); w->act = de_ps_from_hp(w->act); w->lo = de_ps_from_hp(w->lo); w->hi = de_ps_from_hp(w->hi);
+    }
 }
 
 }  // namespace
@@ -205,19 +220,19 @@ class TuningOwl : public bmw::PluginApp {
         gauge_prefs_save(kPrefsFile, slot_, (unsigned)TR_ROWS);
         showNames(); showCfg(note);
     }
-    bool cfgNext(const bmw::Parcel &) { cursor_ = cursor_ + 1u >= (unsigned)TR_ROWS ? 0u : cursor_ + 1u; showCfg("Row selected."); return true; }
-    bool cfgPrev(const bmw::Parcel &) { cursor_ = cursor_ == 0u ? (unsigned)TR_ROWS - 1u : cursor_ - 1u; showCfg("Row selected."); return true; }
+    bool cfgNext(const bmw::Parcel &) { cursor_ = cursor_ + 1u >= (unsigned)TR_ROWS ? 0u : cursor_ + 1u; showCfg("Zeile gew\344hlt."); return true; }
+    bool cfgPrev(const bmw::Parcel &) { cursor_ = cursor_ == 0u ? (unsigned)TR_ROWS - 1u : cursor_ - 1u; showCfg("Zeile gew\344hlt."); return true; }
     bool cfgChange(const bmw::Parcel &) {
         gauge_slot_cycle(slot_, cursor_, (unsigned)TR_ROWS, (unsigned)TR_CAT);
-        cfgChanged("Value changed and saved.");
+        cfgChanged("Wert ge\344ndert und gespeichert.");
         return true;
     }
-    bool cfgUp(const bmw::Parcel &)   { cursor_ = tr_move(slot_, cursor_, -1); cfgChanged("Row moved up and saved."); return true; }
-    bool cfgDown(const bmw::Parcel &) { cursor_ = tr_move(slot_, cursor_, 1);  cfgChanged("Row moved down and saved."); return true; }
+    bool cfgUp(const bmw::Parcel &)   { cursor_ = tr_move(slot_, cursor_, -1); cfgChanged("Zeile nach oben verschoben und gespeichert."); return true; }
+    bool cfgDown(const bmw::Parcel &) { cursor_ = tr_move(slot_, cursor_, 1);  cfgChanged("Zeile nach unten verschoben und gespeichert."); return true; }
     bool cfgReset(const bmw::Parcel &) {
         gauge_slots_reset(slot_, TR_DEFAULTS, (unsigned)TR_ROWS);
         cursor_ = 0u;
-        cfgChanged("Default rows restored and saved.");
+        cfgChanged("Standardzeilen wiederhergestellt und gespeichert.");
         return true;
     }
 
@@ -250,6 +265,7 @@ class TuningOwl : public bmw::PluginApp {
                 char cell[4][28];
                 tr_row w;
                 tr_fill(idx, &f, &w);
+                de_row(idx, &f, &w);
                 cell[0][0] = cell[1][0] = cell[2][0] = cell[3][0] = 0;
                 if (w.show) {
                     if (w.hasT) { if (w.tgtOk) cellnum(cell[0], sizeof cell[0], w.tgt, w.scale); else strcpy(cell[0], "--"); }
@@ -276,14 +292,14 @@ class TuningOwl : public bmw::PluginApp {
                 if (i >= 4u) { set(70u + i, " "); set(80u + i, " "); continue; }
                 const int k1 = f4000 ? f.knock_mVms[i] : -1, k2 = f4000b ? f.knock_mVms[4u + i] : -1;
                 char a1[16], a2[16];
-                if (k1 >= 0) snprintf(a1, sizeof a1, "%d.%03d", k1 / 1000, k1 % 1000); else snprintf(a1, sizeof a1, "--");
-                if (k2 >= 0) snprintf(a2, sizeof a2, "%d.%03d", k2 / 1000, k2 % 1000); else snprintf(a2, sizeof a2, "--");
-                snprintf(b, sizeof b, "Knock cyl%u / %u  %s / %s V*ms", i + 1, i + 5, a1, a2);
+                if (k1 >= 0) snprintf(a1, sizeof a1, "%d,%03d", k1 / 1000, k1 % 1000); else snprintf(a1, sizeof a1, "--");
+                if (k2 >= 0) snprintf(a2, sizeof a2, "%d,%03d", k2 / 1000, k2 % 1000); else snprintf(a2, sizeof a2, "--");
+                snprintf(b, sizeof b, "Klopfen Zyl. %u / %u  %s / %s V*ms", i + 1, i + 5, a1, a2);
                 set(70u + i, b);
                 const int m1 = (v & (1u << TUNING_TS_MIS(i))) ? f.misfire[i] : -1, m2 = (v & (1u << TUNING_TS_MIS(4u + i))) ? f.misfire[4u + i] : -1;
                 if (m1 >= 0) snprintf(a1, sizeof a1, "%d", m1); else snprintf(a1, sizeof a1, "--");
                 if (m2 >= 0) snprintf(a2, sizeof a2, "%d", m2); else snprintf(a2, sizeof a2, "--");
-                snprintf(b, sizeof b, "Misfire cyl%u / %u  %s / %s", i + 1, i + 5, a1, a2);
+                snprintf(b, sizeof b, "Aussetzer Zyl. %u / %u  %s / %s", i + 1, i + 5, a1, a2);
                 set(80u + i, b);
             }
         } else
@@ -292,14 +308,14 @@ class TuningOwl : public bmw::PluginApp {
             int kv = f.knock_mVms[i];
             if (f4000 && kv >= 0) {
                 char mm[40]; mm[0] = 0;
-                if (f.mm[MM_KN1 + i].seen) snprintf(mm, sizeof mm, "   [%d.%03d..%d.%03d]",
+                if (f.mm[MM_KN1 + i].seen) snprintf(mm, sizeof mm, "   [%d,%03d..%d,%03d]",
                     f.mm[MM_KN1 + i].lo / 1000, f.mm[MM_KN1 + i].lo % 1000, f.mm[MM_KN1 + i].hi / 1000, f.mm[MM_KN1 + i].hi % 1000);
-                snprintf(b, sizeof b, "Knock cyl%u  %d.%03d V*ms%s", i + 1, kv / 1000, kv % 1000, mm);
-            } else snprintf(b, sizeof b, "Knock cyl%u  --", i + 1);
+                snprintf(b, sizeof b, "Klopfen Zyl. %u  %d,%03d V*ms%s", i + 1, kv / 1000, kv % 1000, mm);
+            } else snprintf(b, sizeof b, "Klopfen Zyl. %u  --", i + 1);
             set(70u + i, b);
             int mis = f.misfire[i];
-            if ((v & (1 << (TS_MIS1 + i))) && mis >= 0) snprintf(b, sizeof b, "Misfire cyl%u  %d", i + 1, mis);
-            else snprintf(b, sizeof b, "Misfire cyl%u  --", i + 1);
+            if ((v & (1 << (TS_MIS1 + i))) && mis >= 0) snprintf(b, sizeof b, "Aussetzer Zyl. %u  %d", i + 1, mis);
+            else snprintf(b, sizeof b, "Aussetzer Zyl. %u  --", i + 1);
             set(80u + i, b);
         }
         /* page-2 alert: any knock integral above a conservative attention level, or any misfire counted */
@@ -307,8 +323,8 @@ class TuningOwl : public bmw::PluginApp {
           for (i = 0; i < 8; ++i) { if (f.cyl_absent & (1u << i)) continue;
                                     if (f4000 && f.knock_mVms[i] > 1000) warn = 1;
                                     if ((v & (1u << TUNING_TS_MIS(i))) && f.misfire[i] > 0) mis = 1; }
-          if (warn || mis) snprintf(b, sizeof b, ">> watch: %s%s%s <<", warn ? "KNOCK" : "", warn && mis ? " + " : "", mis ? "MISFIRE" : "");
-          else snprintf(b, sizeof b, "Knock/misfire: nominal");
+          if (warn || mis) snprintf(b, sizeof b, ">> Achtung: %s%s%s <<", warn ? "KLOPFEN" : "", warn && mis ? " + " : "", mis ? "AUSSETZER" : "");
+          else snprintf(b, sizeof b, "Klopfen / Aussetzer: unauff\344llig");
           set(69u, b); }
 
     }
@@ -344,18 +360,18 @@ class TuningOwl : public bmw::PluginApp {
         stopPoller();
         ++dgen_;
         int channel[2];
-        if (pipe(channel) < 0) { set(95u, "Could not start the probe."); return true; }
+        if (pipe(channel) < 0) { set(95u, "Abfrage konnte nicht gestartet werden."); return true; }
         if (fcntl(channel[0], F_SETFL, O_NONBLOCK) < 0) {
-            close(channel[0]); close(channel[1]); set(95u, "Could not start the probe."); return true;
+            close(channel[0]); close(channel[1]); set(95u, "Abfrage konnte nicht gestartet werden."); return true;
         }
         DbgCtx *c = new DbgCtx; memset(c, 0, sizeof *c);
         gw_resolve(kGatewayFile, c->host);
         c->port = kGatewayPort; c->writefd = channel[1]; dcancel_ = 1; c->cancel = &dcancel_;
         if (pthread_create(&dtid_, 0, tuning_dbg_thread, c) != 0) {
-            delete c; close(channel[0]); close(channel[1]); set(95u, "Could not start the probe."); return true;
+            delete c; close(channel[0]); close(channel[1]); set(95u, "Abfrage konnte nicht gestartet werden."); return true;
         }
         dactive_ = true; dpipe_ = channel[0]; dused_ = 0;
-        set(95u, "Probing all DIDs... (read-only)");
+        set(95u, "Alle DIDs werden abgefragt ... (nur lesen)");
         postProbe();
         return true;
     }
@@ -401,8 +417,8 @@ public:
         memset(colTxt_, 0x7f, sizeof colTxt_);   /* force the first send */
         cursor_ = 0u;
         showNames();
-        showCfg("Pick a row, then change its value or move it.");
-        set(95u, "Press Probe to read every channel once (read-only).");
+        showCfg("Zeile w\344hlen, dann Wert \344ndern oder Zeile verschieben.");
+        set(95u, "\273Abfragen\253 liest jeden Kanal einmal (nur lesen).");
         cdsSubscribe();     /* cable-free coolant/oil fallback (engine.temperature push) */
         render();           /* reading starts when the page is entered or shown, not at iDrive start */
         return true;
@@ -420,7 +436,7 @@ public:
                     while (dused_ && (dresult_[dused_-1] == '\n' || dresult_[dused_-1] == '\r')) --dused_;
                     dresult_[dused_] = 0;
                     if (dused_) { static char scratch[DRESULT_CAP]; rp_wrap(dresult_, &dused_, scratch, sizeof scratch); dpage_ = 0; showProbePage(); }
-                    else set(95u, "No result from the probe.");
+                    else set(95u, "Kein Ergebnis von der Abfrage.");
                     close(dpipe_); dpipe_ = -1; joinDbg();
                     if (!active_) { startPoller(); postPoll(); }   /* resume live polling after the probe */
                     return true;

@@ -41,7 +41,7 @@ extern "C" void* xdrive_thread(void* arg) {
     char buf[256]; buf[0] = 0;
     int lock = gw_reserve();                 /* coexist with the other diagnostic apps */
     if (lock < 0) {
-        strncpy(buf, "Diagnostics busy. Try again.", sizeof buf - 1);
+        strncpy(buf, "Diagnose belegt. Bitte erneut versuchen.", sizeof buf - 1);
     } else {
         hsfz_set_cancel(c->cancel);          /* abort the HSFZ I/O if the plugin stops us */
         xdrive_g30_run(c->host, c->port, c->action, c->value, buf, sizeof buf);
@@ -106,9 +106,9 @@ class XDriveOwlApp : public bmw::PluginApp {
         if (active_ || pipe_ >= 0) return true;          /* one request at a time */
         ++generation_;
         int channel[2];
-        if (pipe(channel) < 0) { status("Could not start request."); return true; }
+        if (pipe(channel) < 0) { status("Anfrage konnte nicht gestartet werden."); return true; }
         if (fcntl(channel[0], F_SETFL, O_NONBLOCK) < 0) {
-            close(channel[0]); close(channel[1]); status("Could not start request."); return true;
+            close(channel[0]); close(channel[1]); status("Anfrage konnte nicht gestartet werden."); return true;
         }
         const DiagnosticGateway gateway(kGatewayFile);
         WorkerCtx* c = new WorkerCtx;
@@ -122,13 +122,13 @@ class XDriveOwlApp : public bmw::PluginApp {
         c->cancel = &cancel_;
         if (pthread_create(&tid_, 0, xdrive_thread, c) != 0) {
             delete c; close(channel[0]); close(channel[1]);
-            status("Could not start worker."); return true;
+            status("Hintergrundauftrag konnte nicht gestartet werden."); return true;
         }
         active_ = true;
         pipe_ = channel[0];
         used_ = 0;
-        status(action == XDRIVE_ACTION_STATUS ? "Reading transfer-case mode..."
-               : value ? "Restoring all-wheel drive..." : "Switching to rear-wheel drive...");
+        status(action == XDRIVE_ACTION_STATUS ? "Verteilergetriebe wird gelesen ..."
+               : value ? "Allradantrieb wird wiederhergestellt ..." : "Umschalten auf Hinterradantrieb ...");
         postPoll();
         return true;
     }
@@ -170,14 +170,14 @@ class XDriveOwlApp : public bmw::PluginApp {
         xdrive_frame f = lsnap();
         char b[24];
         int awd = f.connected && (f.valid & 1u) && f.mode;
-        const char* m = !f.connected ? "--" : ((f.valid & 1u) ? (f.mode ? "AWD" : "RWD") : "--");
+        const char* m = !f.connected ? "--" : ((f.valid & 1u) ? (f.mode ? "Allrad" : "Heck") : "--");
         pushText(86u, m, lmode_, sizeof lmode_);
         /* user 2026-12-03: a power path is yellow ONLY while torque flows through it (not by AWD state) */
         { unsigned image = ((f.valid & 2u) && f.front_show > 0) ? kShaftOn : kShaftOff;
           if (image != lshaft_) { updateModel(81u, bmw::ImageID(image)); lshaft_ = image; }
           image = f.rear_nm > 0 ? kRearOn : kShaftOff;
           if (image != lrearimg_) { updateModel(90u, bmw::ImageID(image)); lrearimg_ = image; } }
-        if (f.valid & 4u) snprintf(b, sizeof b, "%u rpm", f.rpm); else strcpy(b, "-- rpm");
+        if (f.valid & 4u) snprintf(b, sizeof b, "%u 1/min", f.rpm); else strcpy(b, "-- 1/min");
         pushText(82u, b, lrpm_, sizeof lrpm_);
         /* front / rear axle torque + share. Front = transfer-case clutch torque; rear and the shares are CALCULATED
          * (xdrive_split: engine torque x gear ratio; user request 2026-11-30). "--" when not computable. */
@@ -250,7 +250,7 @@ public:
             else if (n == 0 || (errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK)) {
                 while (used_ && (result_[used_ - 1] == '\n' || result_[used_ - 1] == '\r')) --used_;
                 result_[used_] = 0;
-                status(used_ ? result_ : "No result from the diagnostic worker.");
+                status(used_ ? result_ : "Kein Ergebnis vom Diagnoseauftrag.");
                 close(pipe_); pipe_ = -1;
                 joinWorker();
                 return true;

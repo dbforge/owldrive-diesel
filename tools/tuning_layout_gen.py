@@ -99,9 +99,9 @@ def build():
             m = 100 + g * 4 + c
             p.label(500 + g * 4 + c, gx + col[0], ROW0_Y, col[1], COL_H, model=m)
             text_models.append(m)
-    # "Reset min/max" FIRST: it is the default focus. A focused button that jumps to another page makes the HMI
+    # "Reset Min/Max" FIRST: it is the default focus. A focused button that jumps to another page makes the HMI
     # slide a PREVIEW of that page over the right half (seen in the emulator 2026-11-30), a plain action does not.
-    for i, (txt, act) in enumerate((("Reset min/max", 23), ("Knock", 24), ("DID probe", 27), ("Customise", 30))):
+    for i, (txt, act) in enumerate((("Reset Min/Max", 23), ("Klopfen", 24), ("SG-Abfrage", 27), ("Anpassen", 30))):
         p.button(700 + i, 30 + i * 305, BTN_Y, 290, BTN_H, txt, act)
     # button ids live in 700.. : a button id equal to an action id (30) made the HMI drop that button (emulator).
     p100 = p.body()
@@ -109,7 +109,7 @@ def build():
     # ---------------- page 101: knock / misfire ----------------
     p = Page()
     p.label(600, 40, 4, 880, 50, model=69); text_models.append(69)
-    p.button(710, 950, 2, 290, BTN_H, "Reset min/max", 23)
+    p.button(710, 950, 2, 290, BTN_H, "Reset Min/Max", 23)
     for i in range(6):
         y = 66 + i * 62
         p.label(610 + i, 40, y, 740, 50, model=70 + i); text_models.append(70 + i)
@@ -118,17 +118,17 @@ def build():
 
     # ---------------- page 102: DID probe ----------------
     p = Page()
-    p.label(630, 40, 8, 420, 50, text="DID probe (read-only)")
-    p.button(711, 480, 4, 240, 56, "Probe", 26)
-    p.button(712, 740, 4, 240, 56, "Prev page", 28)
-    p.button(713, 1000, 4, 240, 56, "Next page", 29)
+    p.label(630, 40, 8, 420, 50, text="SG-Abfrage (nur lesen)")
+    p.button(711, 480, 4, 240, 56, "Abfragen", 26)
+    p.button(712, 740, 4, 240, 56, "Zurück", 28)
+    p.button(713, 1000, 4, 240, 56, "Weiter", 29)
     p.label(631, 40, 66, 1200, 386, model=95); text_models.append(95)
     p102 = p.body()
 
     # ---------------- page 103: customise ----------------
     p = Page()
-    for i, (txt, act) in enumerate((("Next row", 60), ("Previous row", 61), ("Change value", 62),
-                                    ("Move up", 63), ("Move down", 64), ("Defaults", 65))):
+    for i, (txt, act) in enumerate((("Nächste Zeile", 60), ("Vorherige Zeile", 61), ("Wert ändern", 62),
+                                    ("Nach oben", 63), ("Nach unten", 64), ("Standard", 65))):
         p.button(720 + i, 30, 6 + i * 62, 300, 54, txt, act)
     p.label(640, 30, 390, 1200, 50, model=159); text_models.append(159)
     for r in range(12):
@@ -171,17 +171,17 @@ def build():
 %s
         </components>
       </hmiState>
-      <hmiState id="101" parentId="100" text="Tuning Owl - Knock">
+      <hmiState id="101" parentId="100" text="Tuning Owl - Klopfen">
         <components>
 %s
         </components>
       </hmiState>
-      <hmiState id="102" parentId="100" text="Tuning Owl - DID probe">
+      <hmiState id="102" parentId="100" text="Tuning Owl - SG-Abfrage">
         <components>
 %s
         </components>
       </hmiState>
-      <hmiState id="103" parentId="100" text="Tuning Owl - Customise">
+      <hmiState id="103" parentId="100" text="Tuning Owl - Anpassen">
         <components>
 %s
         </components>

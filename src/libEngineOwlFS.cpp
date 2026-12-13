@@ -31,7 +31,7 @@ extern "C" void *enginedialfs_thread(void *arg) {
     delete c;
     return 0;
 }
-/* "18.4 psi" -> "18.4|psi" (the renderer draws value and unit separately) */
+/* "1,27 bar" -> "1,27|bar" (the renderer draws value and unit separately) */
 void valunit(char *dst, const char *txt) {
     unsigned i = 0;
     for (; txt[i] && i + 1 < (unsigned)FS_SLEN; ++i) dst[i] = txt[i] == ' ' ? '|' : txt[i];
@@ -79,8 +79,8 @@ class EngineOwlFS : public bmw::PluginApp {
             while (live && ring_ < 2 && (int)f.rpm > kRing[ring_] && f.rpm < 12000u) { ++ring_; grew = true; }
             if (grew) { unsigned char c = (unsigned char)ring_; gauge_prefs_save("/var/opt/hmi/data/ID5/Plugins/EngineOwlFS/ring.prefs", &c, 1u); }
             st.n[4] = kRing[ring_]; }
-          { int hp = f.torque_nm * (int)f.rpm / 7121; st.n[3] = hp < 0 ? 0 : hp; }      /* same formula as Tuning Owl */
-          snprintf(b, sizeof b, live ? "RPM %u    Torque %d Nm" : "RPM --", f.rpm, f.torque_nm); text(0u, b); }
+          { int ps = f.torque_nm * (int)f.rpm / 7023; st.n[3] = ps < 0 ? 0 : ps; }      /* PS: Tuning Owl's hp formula, 7121 -> 7023 */
+          snprintf(b, sizeof b, live ? "Drehzahl %u 1/min    Drehmoment %d Nm" : "Drehzahl --", f.rpm, f.torque_nm); text(0u, b); }
         { unsigned j = 0;                                   /* six bars: the chosen tiles except RPM (0) and TORQUE (10) */
           for (unsigned i = 0; i < 8u && j < 6u; ++i) {
               unsigned step = 0; char txt[40]; unsigned c = slot_[i];
@@ -89,9 +89,8 @@ class EngineOwlFS : public bmw::PluginApp {
               st.n[8 + 4 * j] = (int)step * 1000 / 32; st.n[8 + 4 * j + 1] = ok;
               strncpy(st.s[j], ED_NAMES[c], FS_SLEN - 1);
               valunit(st.s[6 + j], txt);
-              if (c == 1u && ok) {                           /* boost: gauge pressure in psi AND bar (car test 2026-12-05) */
-                  int g = f.map_kpa - 101, a = g < 0 ? -g : g, p = a * 145 / 100;          /* kPa -> psi x10 */
-                  snprintf(st.s[6 + j], FS_SLEN, "%s%d.%d / %s%d.%02d|psi / bar", g < 0 ? "-" : "", p / 10, p % 10, g < 0 ? "-" : "", a / 100, a % 100);
+              if (c == 1u && ok) {                           /* boost: gauge pressure in bar (ed_fmt), bar full at 2.0 bar */
+                  int g = f.map_kpa - 101;
                   st.n[8 + 4 * j] = g <= 0 ? 0 : g >= 200 ? 1000 : g * 5;                    /* bar full at 2.0 bar */
               }
               if (j < 2u) { snprintf(b, sizeof b, "%s %s", ED_NAMES[c], txt); text(1u + j, b); }
@@ -99,7 +98,7 @@ class EngineOwlFS : public bmw::PluginApp {
           } }
         bars_ = (int)j_count(); st.page = (unsigned short)page_; st.focus = (short)focus_; st.n[120] = cursor_; st.n[121] = colour_;
         session_.send(kRoot, st);
-        if (!f.connected) text(0u, "Gateway: connecting...");
+        if (!f.connected) text(0u, "Gateway: verbinde ...");
     }
     bool startPoller() {
         if (active_) return true;
@@ -173,7 +172,7 @@ public:
         a.m_exec = &Action::execImpl<EngineOwlFS, &EngineOwlFS::onVis>;      addHandler(100u, 1u, a);   /* event 1 = page really entered (focus); event 11 is only the menu preview (car 2026-12-04) */
         memset(&frame_, 0, sizeof frame_); memset(txt_, 0, sizeof txt_);
         resetReq_ = 0; visible_ = false; page_ = 0; focus_ = 0; cursor_ = 0; bars_ = 0;
-        text(0u, "Engine Owl FS: open to start.");
+        text(0u, "Engine Owl FS: zum Starten \366ffnen.");
         return true;
     }
     virtual bool invokeDataUpdate(unsigned key, const bmw::Parcel &data) {

@@ -20,29 +20,29 @@ int exhaust_flap_run(const char *host, unsigned port, int mode, char *out, unsig
 
     const unsigned char *req; unsigned reqlen; const char *label;
     switch (mode) {
-        case EXHAUST_OPEN:   req = R_OPEN;   reqlen = (unsigned)sizeof R_OPEN;   label = "open";   break;
-        case EXHAUST_CLOSED: req = R_CLOSED; reqlen = (unsigned)sizeof R_CLOSED; label = "closed"; break;
+        case EXHAUST_OPEN:   req = R_OPEN;   reqlen = (unsigned)sizeof R_OPEN;   label = "offen";   break;
+        case EXHAUST_CLOSED: req = R_CLOSED; reqlen = (unsigned)sizeof R_CLOSED; label = "zu"; break;
         case EXHAUST_AUTO:
-        default:             req = R_AUTO;   reqlen = (unsigned)sizeof R_AUTO;   label = "auto";   break;
+        default:             req = R_AUTO;   reqlen = (unsigned)sizeof R_AUTO;   label = "auf Auto";   break;
     }
 
     int fd = hsfz_connect(host, port);
-    if (fd < 0) { hsfz_emit(out, cap, &pos, "Diagnostic gateway unavailable."); return -1; }
+    if (fd < 0) { hsfz_emit(out, cap, &pos, "Diagnose-Gateway nicht erreichbar."); return -1; }
     /* 60 FD is the flap on the MG1 units in the list; another unit (a diesel DDE) may use it for another actuator.
      * So the command goes only to a listed MG1 unit, also when the fuel-type answer is missing. */
     hsfz_note_dme(fd);
     if (hsfz_engine_diesel() || hsfz_dme_verified() < 1) {
-        hsfz_emit(out, cap, &pos, hsfz_engine_diesel() ? "Diesel engine unit: the flap command is MG1 only, nothing sent."
-                                                       : "Engine unit not in the MG1 list: nothing sent.");
+        hsfz_emit(out, cap, &pos, hsfz_engine_diesel() ? "Diesel-Steuerger\344t: Der Klappenbefehl gilt nur f\374r MG1, nichts gesendet."
+                                                       : "Motorsteuerger\344t nicht in der MG1-Liste: nichts gesendet.");
         close(fd); return -1; }
 
     unsigned nrc = 0;
     unsigned char rep[16];
     int n = hsfz_exchange(fd, DME, req, reqlen, ACK, 3, rep, sizeof rep, 1600, &nrc);
-    if (n == -2) { hsfz_emit(out, cap, &pos, "DME refused the flap request (NRC %02X).", nrc); close(fd); return -1; }
-    if (n < 3)   { hsfz_emit(out, cap, &pos, "No response from the DME (flap)."); close(fd); return -1; }
+    if (n == -2) { hsfz_emit(out, cap, &pos, "Die DME hat den Klappenbefehl abgelehnt (NRC %02X).", nrc); close(fd); return -1; }
+    if (n < 3)   { hsfz_emit(out, cap, &pos, "Keine Antwort der DME (Abgasklappe)."); close(fd); return -1; }
 
-    hsfz_emit(out, cap, &pos, "Confirmed: exhaust %s.", label);
+    hsfz_emit(out, cap, &pos, "Best\344tigt: Abgasklappe %s.", label);
     close(fd);
     return 0;
 }
