@@ -10,7 +10,7 @@ identifier (service 22), like a DDE that does not know them. Scenarios:
   xdrive     xDrive Owl                                 -> engine torque from 01 62 x 01 63, gear from the gearbox only
   exhaust    Exhaust Owl "open"                         -> refused, the MG1 flap command never reaches the unit
   *-b57      the real B57 DDE of the G31 M550d (car 2026-12-13): identified by F150, no 01 51 / 5C / 62 / 63 / 34 / 23,
-             torque and lambda only as its own identifiers 22 4FBC / 4AF4 (drive logs + dyno curve), rail as 01 6D
+             torque and lambda only as its own identifiers 22 48A5 / 4AF4 (drive logs + dyno curve), rail as 01 6D
              (sport-b57, track-b57, tuning-b57, xdrive-b57)
 
 Usage: python3 test_diesel_gateway.py <sport-test> <trackdeck-test> <xdrive-live-test> <exhaust-test> <tuning-test>
@@ -43,7 +43,7 @@ OBD = {
 F150 = bytes([0x0F, 0x30, 0x01])                           # an identification the apps do not list
 B57_F150 = bytes([0x0F, 0x1F, 0xE8])                       # identification of that DDE
 B57_MISSING = (0x51, 0x5C, 0x62, 0x63, 0x0B, 0x87, 0x23, 0x34)   # refused by it (7F 01 12)
-B57_DID = {0x4FBC: (32768 + 800 * 16).to_bytes(2, "big"),  # engine torque 800 Nm ((raw - 32768) / 16)
+B57_DID = {0x48A5: (28836).to_bytes(2, "big"),  # engine torque 800 Nm (raw * 7500 / 65535 - 2500)
            0x4AF4: (1090).to_bytes(2, "big")}             # lambda 1.090 (0.001)
 OTHER = {                                                  # (unit, identifier) -> payload, units other than the engine
     (0x29, 0xDBE1): bytes([1]),                            # DSC: xDrive mode
@@ -176,7 +176,7 @@ def main():
         ("sport B57 (no 01 51): diesel by identification, rpm + boost", k.get("connected") == 1
             and k.get("rpm") == 4000 and k.get("boost_cpsi") == 2175 and k.get("speed_kph") == 80),
         ("sport B57: no MG1 identifiers asked", k["_mg1"] == 0),
-        ("sport B57: torque from 22 4FBC, power from it", k.get("torque_Nm") == 800 and k.get("hp") == 449
+        ("sport B57: torque from 22 48A5, power from it", k.get("torque_Nm") == 800 and k.get("hp") == 449
             and (k.get("valid", 0) >> 2) & 1 == 1 and k["_dde"] > 0),
         ("track B57: lambda from 22 4AF4, rail from 01 6D", tb.get("connected") == 1 and tb.get("afr_x100") == 1602
             and tb.get("rail_cbar") == 200000 and tb.get("rpm") == 4000 and tb.get("boost_cpsi") == 2175
@@ -200,7 +200,7 @@ def main():
         ("xdrive: engine torque from OBD", x.get("eng") == 760 and (x.get("valid", 0) >> 5) & 1 == 1),
         ("xdrive: gear from the gearbox", x.get("gear") == 6 and x.get("front_nm") == 200),
         ("xdrive: no MG1 identifiers asked", x["_mg1"] == 0),
-        ("xdrive B57: engine torque from 22 4FBC", xb.get("eng") == 800 and (xb.get("valid", 0) >> 5) & 1 == 1
+        ("xdrive B57: engine torque from 22 48A5", xb.get("eng") == 800 and (xb.get("valid", 0) >> 5) & 1 == 1
             and xb["_mg1"] == 0 and xb["_refused_obd"] == 0),
         ("exhaust: refused, nothing sent", e.get("rc") == -1 and e["_writes"] == 0),
     ]

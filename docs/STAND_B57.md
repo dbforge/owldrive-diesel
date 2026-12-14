@@ -38,7 +38,7 @@ an die DDE keine MG1-Kennung gesendet. Alles hier ist **nur lesend** (Dienst 01 
 | Ladedruck | OBD 01 70 (Ist-Wert A) minus Umgebungsdruck 01 33 | 1/32 kPa |
 | Kühlmittel, Ansaugluft | OBD 01 05, 01 0F | genormt |
 | Raildruck | OBD 01 6D (Ist-Wert A) | 10 kPa |
-| **Drehmoment** | **DDE-Kennung 22 4FBC** | (Rohwert − 32768) / 16 Nm, negative Werte als 0 |
+| **Drehmoment** | **DDE-Kennung 22 48A5** | Rohwert × 7500 / 65535 − 2500 Nm, negative Werte (Schub) als 0 |
 | **Lambda** | **DDE-Kennung 22 4AF4** | Rohwert / 1000 (16,0 = Schubbetrieb) |
 | Leistung | berechnet aus Drehmoment × Drehzahl | PS = Nm × 1/min / 7023 |
 | Öltemperatur | Fahrzeugdatendienst der Headunit (`engine.temperature`) | °C |
@@ -94,7 +94,17 @@ Werte mussten in den herstellereigenen Kennungen gesucht werden:
 | 4250 | 781 Nm | 751 Nm | 836 Nm |
 | 4500 | 731 Nm | 719 Nm | 847 Nm |
 
-Im Auto passen die Spitzenwerte jetzt zum Prüfstand.
+6. **Korrektur (14.12.): 48A5 statt 4FBC.** Die Prüfstandskurve enthält keinen Overboost; real liegen in der Spitze
+   ca. 950 Nm und 500 PS an. 4FBC kam nie über 801 Nm / 425 PS. Der Hinweis auf 48A5 samt Umrechnung stammt aus dem
+   N57-Projekt [FreZZZeR/nbtevo-diag](https://github.com/FreZZZeR/nbtevo-diag). In der Fahrt vom 13.12. (Gaspedal
+   75–91 %): 940 Nm bei 3500/min, 889–896 Nm bei 3950/min, 801 Nm bei 4400/min, also 500–505 PS; im Schub etwa
+   −45 Nm (Schleppmoment). Die Vollgas-Bestätigung auf dem Plateau steht noch aus.
+
+| 1/min | Prüfstand (ohne Overboost) | 48A5 (jetzt) | 4FBC (bis 14.12.) |
+|---|---|---|---|
+| 3500 | 881 Nm | 940 Nm | 801 Nm |
+| 3950 | 828 Nm | 889–896 Nm | 751–756 Nm |
+| 4400 | 751 Nm | 801 Nm | – |
 
 ### 6. Wie die Original-Sportanzeigen es machen
 Die BMW-eigenen Sportanzeigen im HMI rechnen nichts selbst. Sie lesen fertige Signale vom Fahrzeugbus

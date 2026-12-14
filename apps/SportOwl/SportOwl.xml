@@ -103,7 +103,7 @@
             <properties><property id="20" value="456" /><property id="21" value="402" /><property id="9" value="400" /><property id="10" value="50" /></properties>
           </label>
           <label id="355" model="55">
-            <properties><property id="20" value="30" /><property id="21" value="402" /><property id="9" value="290" /><property id="10" value="50" /></properties>
+            <properties><property id="20" value="30" /><property id="21" value="402" /><property id="9" value="420" /><property id="10" value="50" /></properties>
           </label>
           <button id="30" text="Max. löschen" action="23">
             <properties><property id="20" value="940" /><property id="21" value="392" /><property id="9" value="290" /><property id="10" value="50" /></properties>

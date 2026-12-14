@@ -63,6 +63,7 @@ class SportOwl : public bmw::PluginApp {
     unsigned scaleImg_[3];                   /* last scale picture sent for models 80, 82, 83 */
     char txt_[6][64];                        /* last text sent per text model 50..55 */
     char cdsRaw_[48];                        /* raw "driving.acceleration" payload (diagnostic only) */
+    char cdsTq_[48];                         /* raw "engine.torque" payload (CDS test 2026-12-14, diagnostic only) */
     bool cdsSub_;
     /* Oil temperature from the car's own data service (CDS "engine.temperature"), for engine units that do not
      * report it over diagnostics: the B57 DDE refuses OBD 01 5C (car 2026-12-13). Same push as Tuning Owl. */
@@ -99,6 +100,24 @@ class SportOwl : public bmw::PluginApp {
         }
     }
 
+    bool onCdsTorque(const bmw::BasicString<unsigned short> &v) {
+        cdsext::u16_to_ascii(cdsext::u16data(v), cdsTq_, sizeof cdsTq_);
+        return true;
+    }
+    /* First number after "key" in a CDS JSON text, copied as it stands (no float maths): "-" = nothing received yet,
+     * "?" = key missing (then the start of the raw text is shown instead, so its format can be read off a photo). */
+    static void cdsNum(const char *json, const char *key, char *out, unsigned cap) {
+        const char *p;
+        unsigned n = 0;
+        if (!json[0]) { snprintf(out, cap, "-"); return; }
+        p = strstr(json, key);
+        if (!p) { snprintf(out, cap, "?%.12s", json); return; }
+        p += strlen(key);
+        while (*p && !(*p == '-' || (*p >= '0' && *p <= '9'))) ++p;
+        while (*p && n + 1u < cap && n < 8u && (*p == '-' || *p == '.' || (*p >= '0' && *p <= '9'))) out[n++] = *p++;
+        out[n] = 0;
+        if (!n) snprintf(out, cap, "?%.12s", json);
+    }
     bool onCdsAccel(const bmw::BasicString<unsigned short> &v) {
         cdsext::u16_to_ascii(cdsext::u16data(v), cdsRaw_, sizeof cdsRaw_);
         return true;
@@ -121,11 +140,15 @@ class SportOwl : public bmw::PluginApp {
         bmw::BasicString<char> temp("engine.temperature");
         cb.m_exec = &cdsext::CdsDelegate::execImpl<SportOwl, &SportOwl::onCdsTemp>;
         cdsext::cdsAddPropertyChangedEventHandler(this, temp, 0u, cb);
+        bmw::BasicString<char> tq("engine.torque");
+        cb.m_exec = &cdsext::CdsDelegate::execImpl<SportOwl, &SportOwl::onCdsTorque>;
+        cdsext::cdsAddPropertyChangedEventHandler(this, tq, 0u, cb);
         cdsSub_ = true;
     }
     void cdsUnsubscribe() {
         if (!cdsSub_) return;
-        bmw::BasicString<char> acc("driving.acceleration"), temp("engine.temperature");
+        bmw::BasicString<char> acc("driving.acceleration"), temp("engine.temperature"), tq("engine.torque");
+        cdsext::cdsRemovePropertyChangedEventHandler(this, tq);
         cdsext::cdsRemovePropertyChangedEventHandler(this, acc);
         cdsext::cdsRemovePropertyChangedEventHandler(this, temp);
         cdsSub_ = false;
@@ -216,7 +239,14 @@ class SportOwl : public bmw::PluginApp {
         else strcpy(b, "-- g");
         text(4u, b);
         /* status line stays empty: no "Verbinde..." (car wish 2026-12-14; the OEM displays show no link state) */
-        text(5u, "");
+        {   /* CDS test (2026-12-14): car-data torque and acceleration as they arrive, next to our own values */
+            char t[12], la[12], lo[12], s[64];
+            cdsNum(cdsTq_, "torque", t, sizeof t);
+            cdsNum(cdsRaw_, "lateral", la, sizeof la);
+            cdsNum(cdsRaw_, "longitudinal", lo, sizeof lo);
+            snprintf(s, sizeof s, "CDS M %s  q %s  l %s", t, la, lo);
+            text(5u, s);
+        }
     }
 
     bool startPoller() {
@@ -255,7 +285,7 @@ public:
           cdsOilC_(0), cdsOilPeakC_(-40), cdsOil_(false) {
 
         memset(&frame_, 0, sizeof frame_);
-        memset(img_, 0, sizeof img_); memset(txt_, 0, sizeof txt_); cdsRaw_[0] = 0;
+        memset(img_, 0, sizeof img_); memset(txt_, 0, sizeof txt_); cdsRaw_[0] = 0; cdsTq_[0] = 0;
         memset(holdImg_, 0, sizeof holdImg_); memset(hold_, 0, sizeof hold_); memset(&last_, 0, sizeof last_); lost_ = 0;
     }
     virtual ~SportOwl() { stopPoller(); cdsUnsubscribe(); }
@@ -269,7 +299,7 @@ public:
         a.m_exec = &Action::execImpl<SportOwl, &SportOwl::onReset>; addHandler(23u, a);
         a.m_exec = &Action::execImpl<SportOwl, &SportOwl::onVis>;   addHandler(100u, 11u, a); addHandler(100u, 1u, a);   /* 11 = shown, 1 = entered */
         memset(&frame_, 0, sizeof frame_);
-        memset(img_, 0, sizeof img_); memset(txt_, 0, sizeof txt_); cdsRaw_[0] = 0;
+        memset(img_, 0, sizeof img_); memset(txt_, 0, sizeof txt_); cdsRaw_[0] = 0; cdsTq_[0] = 0;
         memset(holdImg_, 0, sizeof holdImg_); memset(hold_, 0, sizeof hold_); memset(&last_, 0, sizeof last_); lost_ = 0;
         resetReq_ = 0; visible_ = false;
         cdsSubscribe();

@@ -9,7 +9,7 @@ Everything marked **not yet tested on the car** passed the host tests only, or t
 ## Unreleased — B57 im Auto · tested on the car (G31 M550d, NBT Evo, Y22292I)
 
 - **B57-DDE erkannt** an ihrer Kennung F150 `0F 1F E8` (sie lehnt OBD 01 51 ab); vorher falscher Ladedruck 1,62 bar.
-- **Drehmoment** aus 22 4FBC ((Rohwert − 32768) / 16 Nm), **Lambda** aus 22 4AF4, **Raildruck** aus 01 6D, gefunden per
+- **Drehmoment** aus 22 48A5 (Rohwert × 7500 / 65535 − 2500 Nm; bis 14.12. 4FBC, zu niedrig: ohne Overboost-Spitze), **Lambda** aus 22 4AF4, **Raildruck** aus 01 6D, gefunden per
   Probefahrt-Aufzeichnung und Abgleich mit der Prüfstandskurve. Gilt nur für diese DDE; andere bleiben bei OBD.
 - **Öltemperatur** aus dem Fahrzeugdatendienst der Headunit (Sportanzeigen Plus, Motorinstrumente, Motordiagnose).
 - **Motordiagnose** mit eigenem Diesel-Modus statt der MG1-Kennungen; xDrive-Status bekommt das Motormoment.

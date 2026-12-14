@@ -548,9 +548,11 @@ int hsfz_read_charge_hpa(int fd, unsigned ecu) {
  * Found in read-only drive logs on the user's G31 M550d (941 identifiers on 2026-12-13, 40 torque candidates at
  * about 5 per second on 2026-12-14) against OBD rpm, speed, load, boost, rail, the torque worked out from the car's
  * acceleration and the dyno curve of the car's tune (Stage 2: 905 Nm at 2000-3300 rpm, 822 at 4000, 731 at 4500):
- *   22 4FBC u16 (raw - 32768) / 16 Nm  engine torque: full load 769 / 751 / 719 Nm at 4000 / 4250 / 4500 rpm, i.e.
- *                        0.94-0.98 of the dyno curve with the pedal at 82-91 %; falls with rpm like the dyno curve;
- *                        0 on overrun (negative values are shown as 0).
+ *   22 48A5 u16 raw * 7500 / 65535 - 2500 Nm  engine torque (since 2026-12-14; lead and scaling from the N57 DDE in
+ *                        github.com/FreZZZeR/nbtevo-diag): 940 Nm at 3500 rpm, 889-896 at 3950, 801 at 4400 with the
+ *                        pedal at 75-91 %, i.e. about 500 PS - the car's real peak with overboost (user: ~950 Nm /
+ *                        500 PS; the dyno curve has no overboost). About -45 Nm on overrun (drag; shown as 0).
+ *                        (22 4FBC (raw - 32768) / 16, used 12-13 to 12-14: max 801 Nm / 425 PS, too low.)
  *                        (22 4716 u16 0.25 Nm, used before: a third too low at part load and flat at high rpm,
  *                        1.16 x the dyno at 4500 rpm -> almost 600 PS on the car; not the delivered torque.)
  *   22 4AF4 u16 0.001    lambda: full load 1.09, cruise about 2, idle 2.9, overrun 16.000 (the sensor's upper end).
@@ -558,7 +560,7 @@ int hsfz_read_charge_hpa(int fd, unsigned ecu) {
 static int s_dde_group_off;
 int hsfz_dde_known(void) { return s_dme_index == 0x0F1FE8u; }
 unsigned hsfz_dde_read(int fd, int *torque_Nm, int *lambda_x1000) {
-    static const hsfz_item it[2] = { {0x4FBC, 2}, {0x4AF4, 2} };
+    static const hsfz_item it[2] = { {0x48A5, 2}, {0x4AF4, 2} };
     unsigned char v[8], b[8]; unsigned m = 0, refused = 0, k;
     if (!hsfz_dde_known()) return 0;
     if (!s_dde_group_off) {
@@ -567,7 +569,7 @@ unsigned hsfz_dde_read(int fd, int *torque_Nm, int *lambda_x1000) {
     }
     if (s_dde_group_off) for (k = 0; k < 2u; ++k)
         if (hsfz_read_did(fd, 0x12, it[k].id, b, sizeof b) >= 2) { memcpy(v + 4 * k, b, 2); m |= 1u << k; }
-    if (m & 1u) { int t = ((int)(((unsigned)v[0] << 8) | v[1]) - 32768) / 16; *torque_Nm = t < 0 ? 0 : t; }
+    if (m & 1u) { int t = (int)((((unsigned)v[0] << 8) | v[1]) * 7500u / 65535u) - 2500; *torque_Nm = t < 0 ? 0 : t; }
     if (m & 2u) *lambda_x1000 = (int)(((unsigned)v[4] << 8) | v[5]);
     return m;
 }

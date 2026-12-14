@@ -33,7 +33,7 @@ oder es wird an seiner Kennung erkannt (B57-DDE `0F 1F E8`, die 01 51 ablehnt).
 Was davon dein DDE wirklich liefert, zeigt die Steuergeräte-Abfrage in Motordiagnose.
 
 Die B57-DDE des M550d lehnt Drehmoment, Lambda und Öltemperatur über OBD ab. Dort kommen Drehmoment und Lambda aus
-zwei herstellereigenen Kennungen (22 4FBC, 22 4AF4; per Probefahrt und Prüfstandskurve gefunden), die Öltemperatur
+zwei herstellereigenen Kennungen (22 48A5, 22 4AF4; per Probefahrt und Prüfstandskurve gefunden), die Öltemperatur
 aus dem Fahrzeugdatendienst der Headunit. Details: [docs/STAND_B57.md](docs/STAND_B57.md).
 
 Im Quelltext liegen außerdem die Vollbild-Varianten, Engine Owl (nur MG1) und Exhaust Owl (Abgasklappe, auf dem Diesel
