@@ -32,6 +32,7 @@ void lt_set_mode(launch_timer *t, enum lt_mode mode) {
     t->state = LT_IDLE;
     t->start_mkph = limits[mode][0];
     t->finish_mkph = limits[mode][1];
+    t->split_mkph = (mode == LT_0_100 || mode == LT_100_200) ? LT_SPLIT_KPH_MKPH : LT_SPLIT_MKPH;
     t->last_kph = -1;
 }
 
@@ -90,7 +91,7 @@ static int running(launch_timer *t, uint64_t now_ms, int kph) {
     if (kph == t->change_kph) return LT_EV_NONE;
     if (!t->start_mkph && !t->start_refined && kph > t->first_kph) refine_start(t, now_ms, kph);
 
-    split = crossing(t->change_ms, t->change_kph, now_ms, kph, LT_SPLIT_MKPH);
+    split = crossing(t->change_ms, t->change_kph, now_ms, kph, t->split_mkph);
     finish = crossing(t->change_ms, t->change_kph, now_ms, kph, (int32_t)t->finish_mkph);
     t->change_ms = now_ms;
     t->change_kph = kph;

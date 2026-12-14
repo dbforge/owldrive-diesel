@@ -125,6 +125,7 @@ class TuningOwl : public bmw::PluginApp {
     unsigned char slot_[TR_ROWS];            /* catalogue value (TR_*) shown in each row */
     unsigned nameImg_[TR_ROWS];              /* image id last sent per row (0 = none yet) */
     unsigned cursor_;                        /* selected row on the Customise page */
+    int diesel_;                             /* -1 unknown, 0 petrol, 1 diesel (header picture, default rows, no Soll) */
     char colTxt_[8][160];                    /* last text sent per value column (model 100 + k) */
     unsigned visMask_;           /* bit per registered HMI state currently visible; poll iff != 0 (pause-polling) */
     int cdsCoolC_, cdsOilC_;     /* CDS (cable-free) coolant/oil temp, whole degC */
@@ -230,7 +231,7 @@ class TuningOwl : public bmw::PluginApp {
     bool cfgUp(const bmw::Parcel &)   { cursor_ = tr_move(slot_, cursor_, -1); cfgChanged("Zeile nach oben verschoben und gespeichert."); return true; }
     bool cfgDown(const bmw::Parcel &) { cursor_ = tr_move(slot_, cursor_, 1);  cfgChanged("Zeile nach unten verschoben und gespeichert."); return true; }
     bool cfgReset(const bmw::Parcel &) {
-        gauge_slots_reset(slot_, TR_DEFAULTS, (unsigned)TR_ROWS);
+        gauge_slots_reset(slot_, diesel_ == 1 ? TR_DEFAULTS_DIESEL : TR_DEFAULTS, (unsigned)TR_ROWS);
         cursor_ = 0u;
         cfgChanged("Standardzeilen wiederhergestellt und gespeichert.");
         return true;
@@ -248,7 +249,21 @@ class TuningOwl : public bmw::PluginApp {
         post(bmw::Message(kDataUpdateMessage, d), kUiPeriodMs);
     }
 
+    /* Once the engine type is known: diesel header pictures (no Soll caption, 58002/58003), and the diesel rows
+     * unless the user has customised the rows (prefs equal to the petrol defaults count as untouched). */
+    void checkEngine() {
+        if (diesel_ >= 0 || !hsfz_engine_known()) return;
+        diesel_ = hsfz_engine_diesel() ? 1 : 0;
+        if (diesel_ != 1) return;
+        updateModel(40u, bmw::ImageID(58002u)); updateModel(41u, bmw::ImageID(58003u));
+        if (tr_is_default(slot_, TR_DEFAULTS)) {
+            gauge_slots_reset(slot_, TR_DEFAULTS_DIESEL, (unsigned)TR_ROWS);
+            showNames(); showCfg("Zeile w\344hlen, dann Wert \344ndern oder Zeile verschieben.");
+        }
+    }
+
     void render() {
+        checkEngine();
         tuning_frame f = snapshot();
         char b[112];
         int v = f.valid;
@@ -268,7 +283,7 @@ class TuningOwl : public bmw::PluginApp {
                 de_row(idx, &f, &w);
                 cell[0][0] = cell[1][0] = cell[2][0] = cell[3][0] = 0;
                 if (w.show) {
-                    if (w.hasT) { if (w.tgtOk) cellnum(cell[0], sizeof cell[0], w.tgt, w.scale); else strcpy(cell[0], "--"); }
+                    if (w.hasT && diesel_ != 1) { if (w.tgtOk) cellnum(cell[0], sizeof cell[0], w.tgt, w.scale); else strcpy(cell[0], "--"); }
                     if (w.actOk) cellnum(cell[1], sizeof cell[1], w.act, w.scale); else strcpy(cell[1], "--");
                     if (w.seen) { cellnum(cell[2], sizeof cell[2], w.lo, w.scale); cellnum(cell[3], sizeof cell[3], w.hi, w.scale); }
                     /* CDS cable-free fallback: override the ACTUAL cell when the gateway value is stale */
@@ -383,7 +398,7 @@ public:
     TuningOwl(bmw::IDispatcher &d, bmw::BasicString<char> name, unsigned maj, unsigned min,
                bmw::RHMIInterfaceVersion vv, const bmw::Bundle &cfg, const bmw::Bundle &res)
         : PluginApp(d, name, maj, min, vv, cfg, res),
-          tid_(0), active_(false), cancel_(1), resetReq_(0), generation_(0), cursor_(0u),
+          tid_(0), active_(false), cancel_(1), resetReq_(0), generation_(0), cursor_(0u), diesel_(-1),
           visMask_(0u), cdsCoolC_(0), cdsOilC_(0), cdsGot_(0), cdsSub_(false),
           dtid_(0), dactive_(false), dpipe_(-1), dgen_(0), dcancel_(1), dused_(0), dpage_(0) {
         memset(&frame_, 0, sizeof frame_);   /* visMask_=1: Tuning page visible at launch */
@@ -419,6 +434,8 @@ public:
         memset(nameImg_, 0, sizeof nameImg_);
         memset(colTxt_, 0x7f, sizeof colTxt_);   /* force the first send */
         cursor_ = 0u;
+        diesel_ = -1;
+        updateModel(40u, bmw::ImageID(58000u)); updateModel(41u, bmw::ImageID(58001u));
         showNames();
         showCfg("Zeile w\344hlen, dann Wert \344ndern oder Zeile verschieben.");
         set(95u, "\273Abfragen\253 liest jeden Kanal einmal (nur lesen).");

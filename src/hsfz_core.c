@@ -526,6 +526,7 @@ void hsfz_note_dme(int fd) {
 }
 
 int hsfz_engine_diesel(void) { return s_diesel == 1; }
+int hsfz_engine_known(void) { return s_diesel >= 0; }
 
 /* Charge pressure from standard OBD. The first source that answers is kept for the rest of the run. */
 static unsigned s_charge_pid;

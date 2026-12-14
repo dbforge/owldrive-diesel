@@ -1,9 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
-<!-- HealthOwl - read-only multi-module fault scanner (all 23 ECUs). No codes are cleared.
-     Text only. 1280x480 logical canvas; usable ~1260x456 (measured in BMW's HMI, the project notes 9d).
-     Redesign 2026-11-30 (the project notes 13): Prev / Next / Scan are buttons ON THE PAGE (no option menu);
-     the report lists only ECUs that have faults, ECU names marked with '#', one summary line on top.
-     The .so paginates 6 report lines + a page header into model 50. -->
+<!-- HealthOwl / Fehlerspeicher - read-only multi-module fault scanner. No codes are cleared.
+     Layout 2026-12-14 (user-approved mock-up): Schnelltest / Volltest as a list on the left, on the right the summary
+     line, then one report line per row (unit name left, its state right), paging at the bottom right. Nothing overlaps:
+     the old page put its buttons over one big text field. 1280x480 logical canvas. -->
 <pluginApps>
   <pluginApp applicationType="VehicleInformation" applicationWeight="211" text="Fehlerspeicher">
     <entryButton id="1" action="10">
@@ -17,41 +16,48 @@
       <raAction id="24" />   <!-- full scan -->
     </actions>
     <models>
-      <raDataModel id="50" modelType="Richtext" />   <!-- status / paginated scan report -->
+      <raDataModel id="50" modelType="Richtext" />   <!-- summary line / status -->
+      <raDataModel id="59" modelType="Richtext" />   <!-- hint under the buttons -->
+      <raDataModel id="51" modelType="Richtext" />
+      <raDataModel id="61" modelType="Richtext" />
+      <raDataModel id="52" modelType="Richtext" />
+      <raDataModel id="62" modelType="Richtext" />
+      <raDataModel id="53" modelType="Richtext" />
+      <raDataModel id="63" modelType="Richtext" />
+      <raDataModel id="54" modelType="Richtext" />
+      <raDataModel id="64" modelType="Richtext" />
+      <raDataModel id="55" modelType="Richtext" />
+      <raDataModel id="65" modelType="Richtext" />
+      <raDataModel id="56" modelType="Richtext" />
+      <raDataModel id="66" modelType="Richtext" />
+      <raDataModel id="57" modelType="Richtext" />
+      <raDataModel id="67" modelType="Richtext" />
+      <raDataModel id="58" modelType="Richtext" />   <!-- page "1 / 3" -->
     </models>
     <hmiStates>
       <hmiState id="100" text="Fehlerspeicher">
         <components>
-          <button id="201" text="Schnelltest" action="21">
-            <properties>
-              <property id="20" value="320" /><property id="21" value="4" />
-              <property id="9" value="270" /><property id="10" value="56" />
-            </properties>
-          </button>
-          <button id="212" text="Volltest" action="24">
-            <properties>
-              <property id="20" value="600" /><property id="21" value="4" />
-              <property id="9" value="210" /><property id="10" value="56" />
-            </properties>
-          </button>
-          <button id="210" text="Seite zurück" action="22">
-            <properties>
-              <property id="20" value="820" /><property id="21" value="4" />
-              <property id="9" value="205" /><property id="10" value="56" />
-            </properties>
-          </button>
-          <button id="211" text="Seite weiter" action="23">
-            <properties>
-              <property id="20" value="1035" /><property id="21" value="4" />
-              <property id="9" value="205" /><property id="10" value="56" />
-            </properties>
-          </button>
-          <label id="202" model="50">
-            <properties>
-              <property id="20" value="40" /><property id="21" value="22" />
-              <property id="9" value="1200" /><property id="10" value="386" />
-            </properties>
-          </label>
+          <button id="201" text="Schnelltest" action="21"><properties><property id="20" value="10" /><property id="21" value="16" /><property id="9" value="310" /><property id="10" value="60" /></properties></button>
+          <button id="212" text="Volltest" action="24"><properties><property id="20" value="10" /><property id="21" value="82" /><property id="9" value="310" /><property id="10" value="60" /></properties></button>
+          <label id="219" model="59"><properties><property id="20" value="24" /><property id="21" value="156" /><property id="9" value="300" /><property id="10" value="49" /></properties></label>
+          <label id="202" model="50"><properties><property id="20" value="370" /><property id="21" value="6" /><property id="9" value="870" /><property id="10" value="49" /></properties></label>
+          <label id="230" model="51"><properties><property id="20" value="370" /><property id="21" value="60" /><property id="9" value="640" /><property id="10" value="49" /></properties></label>
+          <label id="240" model="61"><properties><property id="20" value="1020" /><property id="21" value="60" /><property id="9" value="220" /><property id="10" value="49" /></properties></label>
+          <label id="231" model="52"><properties><property id="20" value="370" /><property id="21" value="110" /><property id="9" value="640" /><property id="10" value="49" /></properties></label>
+          <label id="241" model="62"><properties><property id="20" value="1020" /><property id="21" value="110" /><property id="9" value="220" /><property id="10" value="49" /></properties></label>
+          <label id="232" model="53"><properties><property id="20" value="370" /><property id="21" value="160" /><property id="9" value="640" /><property id="10" value="49" /></properties></label>
+          <label id="242" model="63"><properties><property id="20" value="1020" /><property id="21" value="160" /><property id="9" value="220" /><property id="10" value="49" /></properties></label>
+          <label id="233" model="54"><properties><property id="20" value="370" /><property id="21" value="210" /><property id="9" value="640" /><property id="10" value="49" /></properties></label>
+          <label id="243" model="64"><properties><property id="20" value="1020" /><property id="21" value="210" /><property id="9" value="220" /><property id="10" value="49" /></properties></label>
+          <label id="234" model="55"><properties><property id="20" value="370" /><property id="21" value="260" /><property id="9" value="640" /><property id="10" value="49" /></properties></label>
+          <label id="244" model="65"><properties><property id="20" value="1020" /><property id="21" value="260" /><property id="9" value="220" /><property id="10" value="49" /></properties></label>
+          <label id="235" model="56"><properties><property id="20" value="370" /><property id="21" value="310" /><property id="9" value="640" /><property id="10" value="49" /></properties></label>
+          <label id="245" model="66"><properties><property id="20" value="1020" /><property id="21" value="310" /><property id="9" value="220" /><property id="10" value="49" /></properties></label>
+          <label id="236" model="57"><properties><property id="20" value="370" /><property id="21" value="360" /><property id="9" value="640" /><property id="10" value="49" /></properties></label>
+          <label id="246" model="67"><properties><property id="20" value="1020" /><property id="21" value="360" /><property id="9" value="220" /><property id="10" value="49" /></properties></label>
+          <button id="210" text="&lt;" action="22"><properties><property id="20" value="990" /><property id="21" value="414" /><property id="9" value="80" /><property id="10" value="56" /></properties></button>
+          <label id="218" model="58"><properties><property id="20" value="1080" /><property id="21" value="418" /><property id="9" value="90" /><property id="10" value="49" /></properties></label>
+          <button id="211" text="&gt;" action="23"><properties><property id="20" value="1170" /><property id="21" value="414" /><property id="9" value="80" /><property id="10" value="56" /></properties></button>
         </components>
       </hmiState>
     </hmiStates>

@@ -178,3 +178,14 @@ int sport_poll_run(const char *host, unsigned port, sport_frame *frame,
     }
     return 0;
 }
+
+int sport_hold_step(sport_hold *h, int live, int valid) {
+    if (!valid || live < 0) live = 0;
+    if (live >= h->v) { h->v = live; h->age = 0; return h->v; }
+    if (h->age < SPORT_HOLD_FRAMES) { ++h->age; return h->v; }
+    {
+        int d = (h->v - live) / 3;
+        h->v -= d > 0 ? d : h->v - live;
+    }
+    return h->v;
+}

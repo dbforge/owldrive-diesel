@@ -50,6 +50,14 @@ unsigned sport_step_hp(int hp);          /* 0..800 hp   */
 unsigned sport_step_scaled(int v, int hi);  /* 0..hi on any scale (hi > 0) */
 unsigned sport_step_g(int mg);           /* -900..+900 milli-g -> 0..40 (20 = centre) */
 
+/* Hold of a shown value, like the OEM sport displays: after a pull the value stays at its top for a moment, then
+ * falls to the live value (car wish 2026-12-14: torque went straight back to 0 Nm on lifting off). One call per
+ * display frame (150 ms): new tops are taken at once, the top stays SPORT_HOLD_FRAMES frames (about 2 s), then
+ * moves a third of the way to the live value per frame (about 1 s to fall). An invalid value counts as 0. */
+enum { SPORT_HOLD_FRAMES = 14 };
+typedef struct { int v; unsigned age; } sport_hold;
+int sport_hold_step(sport_hold *h, int live, int valid);
+
 #ifdef __cplusplus
 }
 #endif

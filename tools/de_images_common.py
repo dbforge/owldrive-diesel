@@ -68,7 +68,10 @@ class ImageZip:
     def put(self, num, im):
         b = io.BytesIO()
         im.save(b, "PNG", optimize=True)
-        self.data["%d.png" % num] = b.getvalue()
+        n = "%d.png" % num
+        if n not in self.data:               # a new picture
+            self.names.append(n)
+        self.data[n] = b.getvalue()
 
     def drop(self, num):
         n = "%d.png" % num

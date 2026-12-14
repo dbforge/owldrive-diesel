@@ -27,7 +27,8 @@ const unsigned kDataUpdateMessage = 0x40000003u;
 const unsigned kGatewayPort = 6801u;
 const unsigned kUiPeriodMs = 150u;
 const char kGatewayFile[] = "/var/opt/hmi/data/ID5/Plugins/SportOwl/gateway-ip.txt";
-const unsigned kFill0 = 62000u, kPeak0 = 62100u, kDot0 = 62200u;
+const unsigned kFill0 = 62000u, kPeak0 = 62100u, kDot0 = 62200u, kHold0 = 62400u;   /* hold: see-through white */
+const unsigned kGraceFrames = 20u;   /* keep the last values ~3 s while the link reconnects (no "Verbinde..." blink) */
 
 struct PollCtx {
     char host[16];
@@ -54,6 +55,10 @@ class SportOwl : public bmw::PluginApp {
     unsigned generation_;
     bool visible_;
     unsigned img_[9];                        /* last image id sent per image model 60..68 (0 = none) */
+    unsigned holdImg_[4];                    /* last image id sent per hold model 70..73 (1 = oil: unused) */
+    sport_hold hold_[3];                     /* shown boost (mbar), torque (Nm), power (PS), held like the OEM displays */
+    sport_frame last_;                       /* last connected frame, shown through short reconnects */
+    unsigned lost_;                          /* frames since the link was last up */
     unsigned char scale_[3];                 /* bar size steps: boost, torque, power (grow with the car, scales.prefs) */
     unsigned scaleImg_[3];                   /* last scale picture sent for models 80, 82, 83 */
     char txt_[6][64];                        /* last text sent per text model 50..55 */
@@ -67,6 +72,9 @@ class SportOwl : public bmw::PluginApp {
     void image(unsigned k, unsigned id) {    /* k = model - 60 */
         if (img_[k] != id) { updateModel(60u + k, bmw::ImageID(id)); img_[k] = id; }
     }
+    void holdImage(unsigned k, unsigned id) {   /* k = model - 70 */
+        if (holdImg_[k] != id) { updateModel(70u + k, bmw::ImageID(id)); holdImg_[k] = id; }
+    }
     void scaleImage(unsigned k, unsigned model, unsigned id) {
         if (scaleImg_[k] != id) { updateModel(model, bmw::ImageID(id)); scaleImg_[k] = id; }
     }
@@ -75,7 +83,7 @@ class SportOwl : public bmw::PluginApp {
         FILE *fp = fopen("/var/opt/hmi/data/ID5/Plugins/SportOwl/scales3.prefs", "r");
         if (!fp) return;
         int a = fgetc(fp), b = fgetc(fp), c = fgetc(fp); fclose(fp);
-        if (a >= '0' && a <= '2') scale_[0] = (unsigned char)(a - '0');
+        if (a >= '0' && a <= '3') scale_[0] = (unsigned char)(a - '0');
         if (b >= '0' && b <= '4') scale_[1] = (unsigned char)(b - '0');
         if (c >= '0' && c <= '4') scale_[2] = (unsigned char)(c - '0');
     }
@@ -137,11 +145,16 @@ class SportOwl : public bmw::PluginApp {
     void render() {
         sport_frame f = snapshot();
         char b[64];
+        /* short link drops (the gateway reconnects now and then): keep showing the last values instead of
+         * "Verbinde..." and empty bars (car wish 2026-12-14); after kGraceFrames the bars show "--" */
+        if (f.connected) { last_ = f; lost_ = 0; }
+        else if (last_.connected && lost_ < kGraceFrames) { ++lost_; f = last_; }
         int ok;
         /* bar sizes: a value above the bar moves it to the next size, remembered for this car */
         /* German units (2026-12-13): boost in mbar, power in PS; pictures from tools/de_images_sport.py */
-        static const int kBoost[3] = {2000, 2500, 3000}, kTq[5] = {700, 800, 1000, 1200, 1400}, kPs[5] = {600, 800, 1000, 1200, 1400};
-        static const unsigned kBoostImg[3] = {62322u, 62300u, 62323u}, kTqImg[5] = {62334u, 62302u, 62332u, 62333u, 62335u},
+        static const int kBoost[4] = {2000, 2500, 3000, 4000},   /* 4,0 bar: the B57 Stage 2 makes 3,5 bar (car 2026-12-13) */
+                          kTq[5] = {700, 800, 1000, 1200, 1400}, kPs[5] = {600, 800, 1000, 1200, 1400};
+        static const unsigned kBoostImg[4] = {62322u, 62300u, 62323u, 62324u}, kTqImg[5] = {62334u, 62302u, 62332u, 62333u, 62335u},
                               kPsImg[5] = {62342u, 62303u, 62343u, 62344u, 62345u};
         const int mbar = de_mbar_from_cpsi(f.boost_cpsi), mbarPeak = de_mbar_from_cpsi(f.boost_peak_cpsi);
         const int ps = de_ps_from_hp(f.hp), psPeak = de_ps_from_hp(f.hp_peak);
@@ -149,7 +162,7 @@ class SportOwl : public bmw::PluginApp {
             bool grew = false;
             if (hsfz_engine_diesel() && scale_[1] < 2) { scale_[1] = 2; grew = true; }   /* diesel (B57 up to ~1000 Nm): start at 1000 Nm */
 
-            while (scale_[0] < 2 && mbar > kBoost[scale_[0]]) { ++scale_[0]; grew = true; }
+            while (scale_[0] < 3 && mbar > kBoost[scale_[0]]) { ++scale_[0]; grew = true; }
             while (scale_[1] < 4 && f.torque_Nm > kTq[scale_[1]]) { ++scale_[1]; grew = true; }
             while (scale_[2] < 4 && ps > kPs[scale_[2]]) { ++scale_[2]; grew = true; }
             if (grew) saveScales();
@@ -158,9 +171,11 @@ class SportOwl : public bmw::PluginApp {
         const int hiBoost = kBoost[scale_[0]], hiTq = kTq[scale_[1]], hiPs = kPs[scale_[2]];
         /* boost */
         ok = f.connected && (f.valid & (1u << SP_BOOST));
+        const int mbarHeld = sport_hold_step(&hold_[0], mbar, ok);
         image(0u, kFill0 + (ok ? sport_step_scaled(mbar, hiBoost) : 0u));
+        holdImage(0u, kHold0 + sport_step_scaled(mbarHeld, hiBoost));
         image(4u, kPeak0 + sport_step_scaled(mbarPeak, hiBoost));
-        if (ok) { char v[16]; de_fixed(v, sizeof v, mbar / 10, 2); snprintf(b, sizeof b, "Ladedruck %s bar", v); }
+        if (ok) { char v[16]; de_fixed(v, sizeof v, mbarHeld / 10, 2); snprintf(b, sizeof b, "Ladedruck %s bar", v); }
         else strcpy(b, "Ladedruck --");
         text(0u, b);
         /* oil temperature: diagnostics first, else the car's data service (diesel: no OBD oil temperature) */
@@ -178,26 +193,30 @@ class SportOwl : public bmw::PluginApp {
         text(1u, b);
         /* torque */
         ok = f.connected && (f.valid & (1u << SP_TORQUE));
+        const int tqHeld = sport_hold_step(&hold_[1], f.torque_Nm, ok);
         image(2u, kFill0 + (ok ? sport_step_scaled(f.torque_Nm, hiTq) : 0u));
+        holdImage(2u, kHold0 + sport_step_scaled(tqHeld, hiTq));
         image(6u, kPeak0 + sport_step_scaled(f.torque_peak_Nm, hiTq));
-        if (ok) snprintf(b, sizeof b, "Drehmom. %d Nm", f.torque_Nm); else strcpy(b, "Drehmom. --");   /* short: "Drehmoment 950 Nm" ran past the right edge (car 2026-12-14) */
+        /* the number shows the held value: live torque changes too fast to read (car 2026-12-14) */
+        if (ok) snprintf(b, sizeof b, "Drehmom. %d Nm", tqHeld); else strcpy(b, "Drehmom. --");   /* short: "Drehmoment 950 Nm" ran past the right edge (car 2026-12-14) */
         text(2u, b);
         /* power = torque x rpm / 7121 (needs both) */
         ok = f.connected && (f.valid & (1u << SP_TORQUE)) && (f.valid & (1u << SP_RPM));
+        const int psHeld = sport_hold_step(&hold_[2], ps, ok);
         image(3u, kFill0 + (ok ? sport_step_scaled(ps, hiPs) : 0u));
+        holdImage(3u, kHold0 + sport_step_scaled(psHeld, hiPs));
         image(7u, kPeak0 + sport_step_scaled(psPeak, hiPs));
-        if (ok) snprintf(b, sizeof b, "Leistung %d PS", ps); else strcpy(b, "Leistung --");
+        if (ok) snprintf(b, sizeof b, "Leistung %d PS", psHeld); else strcpy(b, "Leistung --");
         text(3u, b);
         /* g-meter (up = accelerating) */
         ok = f.connected && (f.valid & (1u << SP_SPEED));
         image(8u, kDot0 + (ok ? sport_step_g(-f.long_mg) : (unsigned)SPORT_STEPS / 2u));   /* dot moves against the acceleration (car test 2026-12-05) */
         if (ok) { int v = f.long_mg, a = v < 0 ? -v : v, p = f.g_peak_mg;
-                  snprintf(b, sizeof b, "%s%d,%02d g  Max. %d,%02d g", v < 0 ? "-" : "", a / 1000, (a / 10) % 100, p / 1000, (p / 10) % 100); }
+                  snprintf(b, sizeof b, "%s%d,%02d g  |  Max. %d,%02d g", v < 0 ? "-" : "", a / 1000, (a / 10) % 100, p / 1000, (p / 10) % 100); }
         else strcpy(b, "-- g");
         text(4u, b);
-        /* status line: connection, else the raw CDS acceleration payload when the car sends one */
-        if (!f.connected) text(5u, "Verbinde...");
-        else text(5u, "");                              /* raw CDS text removed (car test 2026-12-04) */
+        /* status line stays empty: no "Verbinde..." (car wish 2026-12-14; the OEM displays show no link state) */
+        text(5u, "");
     }
 
     bool startPoller() {
@@ -237,6 +256,7 @@ public:
 
         memset(&frame_, 0, sizeof frame_);
         memset(img_, 0, sizeof img_); memset(txt_, 0, sizeof txt_); cdsRaw_[0] = 0;
+        memset(holdImg_, 0, sizeof holdImg_); memset(hold_, 0, sizeof hold_); memset(&last_, 0, sizeof last_); lost_ = 0;
     }
     virtual ~SportOwl() { stopPoller(); cdsUnsubscribe(); }
     virtual bool onFinalize() { stopPoller(); cdsUnsubscribe(); return true; }
@@ -250,6 +270,7 @@ public:
         a.m_exec = &Action::execImpl<SportOwl, &SportOwl::onVis>;   addHandler(100u, 11u, a); addHandler(100u, 1u, a);   /* 11 = shown, 1 = entered */
         memset(&frame_, 0, sizeof frame_);
         memset(img_, 0, sizeof img_); memset(txt_, 0, sizeof txt_); cdsRaw_[0] = 0;
+        memset(holdImg_, 0, sizeof holdImg_); memset(hold_, 0, sizeof hold_); memset(&last_, 0, sizeof last_); lost_ = 0;
         resetReq_ = 0; visible_ = false;
         cdsSubscribe();
         render();           /* reading starts when the page is entered or shown, not at iDrive start */

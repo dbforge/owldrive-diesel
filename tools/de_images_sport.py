@@ -19,7 +19,7 @@ def frange(hi, step):
     return [k * step for k in range(n + 1)]
 
 SCALES = {   # id: (tick labels, unit)
-    62322: (bar(2.0, 0.5, 1), "bar"), 62300: (bar(2.5, 0.5, 1), "bar"), 62323: (bar(3.0, 0.5, 1), "bar"),
+    62322: (bar(2.0, 0.5, 1), "bar"), 62300: (bar(2.5, 0.5, 1), "bar"), 62323: (bar(3.0, 0.5, 1), "bar"), 62324: (bar(4.0, 1.0, 1), "bar"),
     62301: (["50", "75", "100", "125", "150"], "\u00b0C"),
     # Right column (torque, power; x 880): no unit after the scale. It ran past the right edge of the screen on the
     # car (2026-12-13), and the value above the bar already says Nm / PS. 1000 Nm in 200s: the diesel's own size.
@@ -54,6 +54,26 @@ def scale(template, labels, unit):
     return im
 
 
+def g_circle(size=380, ss=4):
+    """g circle drawn anew (car wish 2026-12-14): same rings, cross and side arcs as before, the labels '0,9 g' and
+    '0,6 g' moved up-right just outside their rings, where no line crosses them."""
+    S = size * ss; c = S / 2.0
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    GREY, DARK = (143, 151, 156, 255), (91, 104, 112, 255)
+    def ring(r, w, col):
+        d.ellipse([c - (r + w / 2.0) * ss, c - (r + w / 2.0) * ss, c + (r + w / 2.0) * ss, c + (r + w / 2.0) * ss], outline=col, width=int(w * ss))
+    d.rectangle([c - 1 * ss, 26 * ss, c + 1 * ss, 354 * ss], fill=DARK)          # cross
+    d.rectangle([20 * ss, c - 1 * ss, 360 * ss, c + 1 * ss], fill=DARK)
+    ring(148.5, 3, INK); ring(98.5, 3.5, INK); ring(57, 6, GREY)
+    R, W = 168, 8                                                                 # side arcs, +-25 degrees
+    box = [c - (R + W / 2.0) * ss, c - (R + W / 2.0) * ss, c + (R + W / 2.0) * ss, c + (R + W / 2.0) * ss]
+    d.arc(box, -25, 25, fill=GREY, width=W * ss); d.arc(box, 155, 205, fill=GREY, width=W * ss)
+    im = im.resize((size, size), Image.LANCZOS)
+    t = ImageDraw.Draw(im); f = font(17)
+    t.text((299, 60), "0,9 g", font=f, fill=INK)                                  # outer ring meets 45 deg at (295, 85)
+    t.text((262, 99), "0,6 g", font=f, fill=INK)                                  # middle ring meets 45 deg at (260, 120)
+    return im
+
 def comma(im):
     """g circle: '0.9 g' / '0.6 g' -> '0,9 g' / '0,6 g' (tail under the 2x2 dot at x 215..216)."""
     px = im.load()
@@ -62,12 +82,36 @@ def comma(im):
             px[x, y] = INK[:3] + (a,)
     return im
 
+LIVE = (226, 231, 234)      # live bar: white like the OEM sport displays (was grey 143,151,156)
+HOLD_ALPHA = 0.36           # hold bar: the same white, see-through, up to the value of the last seconds
+
+def recolor(im, rgb, alpha=1.0):
+    """Same bar shape (alpha mask), new colour."""
+    out = Image.new("RGBA", im.size, (0, 0, 0, 0)); src = im.load(); dst = out.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            a = src[x, y][3]
+            if a: dst[x, y] = rgb + (int(round(a * alpha)),)
+    return out
+
+def bars(pics):
+    """62000..62040 live fill in white; 62400..62440 (new) the hold fill drawn under it (car wish 2026-12-14: after a
+    pull the value fell straight back to 0 Nm; the OEM displays keep the top for a moment)."""
+    out = {}
+    for k in range(41):
+        name = "%d.png" % (62000 + k)
+        fill = Image.open(io.BytesIO(pics[name])).convert("RGBA")
+        out[62400 + k] = recolor(fill, LIVE, HOLD_ALPHA) if fill.getbbox() else fill
+        out[62000 + k] = recolor(fill, LIVE) if fill.getbbox() else fill
+    return out
+
 def main():
     with zipfile.ZipFile(ZIP) as z:
         pics = {n: z.read(n) for n in z.namelist()}
     template = Image.open(io.BytesIO(pics["62300.png"])).convert("RGBA")
     new = {i: scale(template, l, u) for i, (l, u) in SCALES.items()}
-    new[62310] = comma(Image.open(io.BytesIO(pics["62310.png"])).convert("RGBA"))
+    new[62310] = g_circle()
+    new.update(bars(pics))
     for i in DROP: pics.pop("%d.png" % i, None)
     for i, im in new.items():
         b = io.BytesIO(); im.save(b, "PNG", optimize=True); pics["%d.png" % i] = b.getvalue()

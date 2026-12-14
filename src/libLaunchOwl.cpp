@@ -69,6 +69,8 @@ class LaunchOwl : public bmw::PluginApp {
     launch_frame frame_;
     unsigned generation_;
     unsigned visMask_;                /* 1 = screen visible -> poll + refresh; 0 = hidden -> paused */
+    unsigned lost_;                   /* refreshes without a link (status text only after a grace period) */
+    unsigned barStep_;                /* progress picture last sent (0..50), 99 = none yet */
 
     void set(unsigned id, const char *v) { updateModel(id, bmw::BasicString<char>(v)); }
 
@@ -91,62 +93,61 @@ class LaunchOwl : public bmw::PluginApp {
 
     void render() {
         launch_frame f = snapshot();
-        char b[160], big[16], spd[32], rec[128];
+        char b[96], big[16], spd[32], t[16];
         int m = f.mode;
+        unsigned step;
 
         set(56u, modeName(m));
 
-        /* ---- status line ---- */
+        /* ---- status (quiet look 2026-12-14): short words; no "connecting" text, only after ~2.4 s without data ---- */
         if (!f.connected) {
-            set(50u, "Gateway: Verbinde ...  (ENET-Kabel am OBD-Anschluss f\374r Live-Tempo)");
+            if (lost_ < 1000u) ++lost_;
+            set(50u, lost_ > 20u ? "Keine Tempodaten" : "");
         } else {
+            lost_ = 0u;
             switch (f.state) {
-                case LT_ARMED:
-                    if (isStanding(m)) snprintf(b, sizeof b, "BEREIT  -  aus dem Stand losfahren");
-                    else               snprintf(b, sizeof b, "BEREIT  -  durch die Startgeschwindigkeit beschleunigen");
-                    break;
-                case LT_RUNNING:
-                    snprintf(b, sizeof b, "%s   %d %%", "L\304UFT", f.bar_permille / 10);
-                    break;
-                case LT_DONE: {
-                    char tt[16]; lt_format_seconds(f.elapsed_ms, tt, sizeof tt);
-                    snprintf(b, sizeof b, "%s   %s s", f.new_best ? "NEUE BESTZEIT!" : "FERTIG", tt);
-                    break;
-                }
-                case LT_ABORTED:
-                    snprintf(b, sizeof b, "%s", "ABGEBROCHEN  -  Gas weg, angehalten oder 60 s \374berschritten");
-                    break;
-                default: /* LT_IDLE */
-                    if (isStanding(m)) snprintf(b, sizeof b, "Zum Scharfschalten anhalten");
-                    else               snprintf(b, sizeof b, "Zum Scharfschalten unter die Startgeschwindigkeit verlangsamen");
+                case LT_ARMED:   set(50u, isStanding(m) ? "Bereit - losfahren" : "Bereit - beschleunigen"); break;
+                case LT_RUNNING: set(50u, "L\344uft"); break;
+                case LT_DONE:    set(50u, f.new_best ? "Neue Bestzeit" : "Fertig"); break;
+                case LT_ABORTED: set(50u, "Abgebrochen"); break;
+                default:
+                    if (isStanding(m)) set(50u, "Zum Start anhalten");
+                    else { snprintf(b, sizeof b, "Unter %s verlangsamen", m == LT_100_200 ? "100 km/h" : "60 mph"); set(50u, b); }
                     break;
             }
-            set(50u, b);
         }
 
-        /* ---- big hero time (live while running, result when done, else 0.00) ---- */
-        lt_format_seconds(f.elapsed_ms, big, sizeof big);
+        /* ---- time and speed ---- */
+        lt_format_seconds(f.elapsed_ms, t, sizeof t);
+        snprintf(big, sizeof big, "%s s", t);
         set(51u, big);
-
-        /* ---- current speed ---- */
         if (f.current_speed < 0) strcpy(spd, "--");
         else snprintf(spd, sizeof spd, "%d %s", f.current_speed, isMetric(m) ? "km/h" : "mph");
         set(52u, spd);
 
-        /* ---- records (this mode) ---- */
-        { char bb[12], ll[12], pp[12];
-          recfmt(bb, f.best_ms); recfmt(ll, f.last_ms); recfmt(pp, f.prev_ms);
-          snprintf(rec, sizeof rec, "BESTZEIT  %s      LETZTE  %s      VORHERIGE  %s", bb, ll, pp);
-          set(53u, rec); }
-
-        /* ---- 30 mph / 48 km/h split (standing modes only) ---- */
-        if (isStanding(m) && f.split_ms) {
-            char ss[16]; lt_format_seconds(f.split_ms, ss, sizeof ss);
-            snprintf(b, sizeof b, "Zwischenzeit %s:  %s s", isMetric(m) ? "48 km/h" : "30 mph", ss);
-            set(54u, b);
-        } else {
-            set(54u, isMetric(m) ? "Zwischenzeit 48 km/h:  --" : "Zwischenzeit 30 mph:  --");
+        /* ---- progress bar toward the target speed: 51 pictures ---- */
+        step = f.bar_permille <= 0 ? 0u : f.bar_permille >= 1000 ? 50u : (unsigned)f.bar_permille / 20u;
+        if (step != barStep_) { updateModel(63u, bmw::ImageID(60100u + step)); barStep_ = step; }
+        switch (m) {
+            case LT_0_100:   set(60u, "0");   set(61u, "100 km/h"); break;
+            case LT_100_200: set(60u, "100"); set(61u, "200 km/h"); break;
+            case LT_0_60:    set(60u, "0");   set(61u, "60 mph");   break;
+            default:         set(60u, "60");  set(61u, "130 mph");  break;
         }
+
+        /* ---- times of this mode, one row each ---- */
+        if (isStanding(m)) {
+            set(59u, isMetric(m) ? "Zwischenzeit 0-50 km/h" : "Zwischenzeit 0-30 mph");
+            if (f.split_ms) { lt_format_seconds(f.split_ms, t, sizeof t); snprintf(b, sizeof b, "%s s", t); set(54u, b); }
+            else set(54u, "--");
+        } else { set(59u, "Zwischenzeit"); set(54u, "--"); }
+        recrow(53u, f.best_ms); recrow(55u, f.last_ms); recrow(57u, f.prev_ms);
+    }
+
+    void recrow(unsigned model, unsigned ms) {
+        char t[16], b[24];
+        if (!ms) { set(model, "--"); return; }
+        lt_format_seconds(ms, t, sizeof t); snprintf(b, sizeof b, "%s s", t); set(model, b);
     }
 
     bool setMode(int m) {
@@ -192,7 +193,7 @@ public:
     LaunchOwl(bmw::IDispatcher &d, bmw::BasicString<char> name, unsigned maj, unsigned min,
                bmw::RHMIInterfaceVersion vv, const bmw::Bundle &cfg, const bmw::Bundle &res)
         : PluginApp(d, name, maj, min, vv, cfg, res),
-          tid_(0), active_(false), cancel_(1), mode_(LT_0_100), clear_(0), generation_(0), visMask_(0u) {
+          tid_(0), active_(false), cancel_(1), mode_(LT_0_100), clear_(0), generation_(0), visMask_(0u), lost_(0u), barStep_(99u) {
         memset(&frame_, 0, sizeof frame_);
     }
     virtual ~LaunchOwl() { stopPoller(); }
@@ -218,6 +219,7 @@ public:
         a.m_exec = &Action::execImpl<LaunchOwl, &LaunchOwl::onVis>;        addHandler(100u, 11u, a); addHandler(100u, 1u, a);   /* 11 = shown, 1 = entered */
 
         visMask_ = 0u;          /* reading starts when the page is entered or shown */
+        lost_ = 0u; barStep_ = 99u;
         render();
         postPoll();
         return true;

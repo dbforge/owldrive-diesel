@@ -1,26 +1,38 @@
 #!/usr/bin/env python3
-"""Tuning Owl menu page in German: table headers 58000 / 58001 and row names 58100-58113 (58114 = empty row).
-Same places, colours and sizes as the English pictures. usage: de_images_tuning.py --fonts DIR [--dump DIR]"""
-from de_images_common import ImageZip, noto, fit_width, fill_rect, draw_tracked, dump_arg
+"""Motordiagnose (Tuning Owl) menu page, quiet look (approved canvas 2026-12-14).
+Header + row rules as ONE picture per group (600 x 370, tuning_layout_gen.py FRAME_H): 58000 / 58001 petrol with a
+Soll column, 58002 / 58003 diesel without it. Row names 58100-58113 (TR_* order, tuning_rows.h), 58114 empty row;
+180 x 44 px, light grey. usage: de_images_tuning.py --fonts DIR [--dump DIR]"""
+from PIL import Image, ImageDraw
+from de_images_common import ImageZip, noto, fit_width, draw_tracked, dump_arg
 
-TITLE = {58000: "LUFT / KRAFTSTOFF / ZÜNDUNG", 58001: "LEISTUNG / ZUSTAND"}
-COLUMNS = (("Soll", 136), ("Ist", 252), ("Min", 369), ("Max", 485))     # left edge = column rule + 6 px
-# order = TR_* in src/tuning_rows.h; short forms from the glossary (128 x 44 px pictures)
-NAMES = ("Ladedruck", "Ansaugl. °C", "Lambda", "Rail", "Zündw.", "ZW-Rückn.", "Moment",
-         "Drehzahl", "PS ber.", "Kühlm. °C", "Öl bar", "Öl °C", "Batt. V", "Klopfen")
-BLUE, GREY, AMBER = (79, 195, 247, 255), (150, 160, 172, 255), (255, 179, 0, 255)
+W, H = 600, 370                     # GROUP_W x FRAME_H
+ROW0, DY = 76, 49                   # first row top inside the picture (ROW0_Y - HEADER_Y), row pitch
+TITLE = {58000: "Luft / Kraftstoff / Zündung", 58001: "Leistung / Zustand",
+         58002: "Luft / Kraftstoff", 58003: "Leistung / Zustand"}
+CAPS = (("Ist", 206), ("Min", 306), ("Max", 406), ("Soll", 506))     # column left edges (tuning_layout_gen.py)
+NAMES = ("Ladedruck bar", "Ansaugluft °C", "Lambda", "Raildruck bar", "Zündwinkel °KW", "ZW-Rückn. °KW",
+         "Drehmoment Nm", "Drehzahl 1/min", "Leistung PS", "Kühlmittel °C", "Öldruck bar", "Öltemp. °C",
+         "Batterie V", "Klopfen max")
+TITLE_C, CAP_C, NAME_C = (185, 198, 205, 255), (159, 176, 185, 255), (201, 211, 216, 255)
+RULE, ROW_RULE = (74, 86, 93, 255), (47, 56, 62, 255)
 
 z = ImageZip("TuningOwl")
 for num, title in TITLE.items():
-    im = z.image(num)
-    fill_rect(im, (0, 0, im.width, 64), (0, 0, 0, 0))       # header band above the rule at y 67
-    draw_tracked(im, 1, 23, title, noto(25), BLUE)
-    for text, x in COLUMNS:
-        draw_tracked(im, x, 56, text, noto(19, 400), GREY)
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    draw_tracked(im, 2, 30, title, noto(26, 500), TITLE_C)
+    for text, x in CAPS if num < 58002 else CAPS[:3]:
+        draw_tracked(im, x + 2, 64, text, noto(21, 400), CAP_C)
+    d.rectangle((0, ROW0 - 4, W - 1, ROW0 - 3), fill=RULE)
+    for k in range(1, 7):
+        y = ROW0 + k * DY - 3
+        d.line((0, y, W - 1, y), fill=ROW_RULE)
     z.put(num, im)
 for i, name in enumerate(NAMES):
-    im = z.image(58100 + i)
-    fill_rect(im, (0, 0, im.width, im.height), (0, 0, 0, 0))
-    draw_tracked(im, 2, 30, name, fit_width(name, 26, im.width - 4), AMBER)
+    im = Image.new("RGBA", (180, 44), (0, 0, 0, 0))
+    draw_tracked(im, 2, 31, name, fit_width(name, 24, 176, 500), NAME_C)
     z.put(58100 + i, im)
+z.put(58114, Image.new("RGBA", (180, 44), (0, 0, 0, 0)))
+z.drop(58011)
 z.save(dump_arg())

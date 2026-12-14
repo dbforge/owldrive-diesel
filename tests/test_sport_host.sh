@@ -15,5 +15,9 @@ LOG="$A/tests/out/_sport_host.txt"
     python3 "$A/tests/mock/test_sport_gateway.py" "$OUT/sport-test"
     echo "test rc=$?"
   fi
+  echo "=== hold of the shown value (sport_hold_step) ==="
+  gcc -O2 -std=gnu11 -Wall -I "$A/src" "$A/src/sport_data.c" "$A/src/hsfz_core.c" "$A/src/sport_hold_test.c" \
+    -o "$OUT/sport-hold-test" -pthread && "$OUT/sport-hold-test"
+  echo "test rc=$?"
 } > "$LOG" 2>&1
 echo WROTE

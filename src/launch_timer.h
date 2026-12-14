@@ -26,7 +26,8 @@ extern "C" {
 enum {
     LT_TIMEOUT_MS = 60000,    /* a run slower than this is abandoned */
     LT_LIFT_KPH = 4,          /* falling this far below the run's peak aborts (lift-off) */
-    LT_SPLIT_MKPH = 48280,    /* 30 mph, in thousandths of km/h (intermediate split, standing modes) */
+    LT_SPLIT_MKPH = 48280,    /* 30 mph, in thousandths of km/h (intermediate split, 0-60 mph) */
+    LT_SPLIT_KPH_MKPH = 50000,/* 50 km/h (intermediate split, 0-100 km/h; 2026-12-14) */
     LT_TARGET_MKPH = 96561,   /* 60 mph, in thousandths of km/h */
     LT_CROSS_DT_CAP = 4000    /* cap on an interpolation time-delta (ms) so dt*num stays inside 32 bits;
                                  a gap longer than this is a stale/abort case, never a real crossing */
@@ -50,7 +51,8 @@ typedef struct {
     int first_kph;
     int start_refined;
     int peak_kph;
-    uint32_t split30_ms;    /* 0 until reached (standing modes only) */
+    uint32_t split30_ms;    /* 0 until reached (standing modes only; at split_mkph) */
+    int32_t split_mkph;     /* 50 km/h in the km/h modes, 30 mph in the mph modes */
     uint32_t result_ms;     /* 0 until reached */
 } launch_timer;
 

@@ -16,28 +16,40 @@
       <raAction id="23" />
     </actions>
     <models>
-      <raDataModel id="50" modelType="Richtext" />
-      <!-- live inspection screen (hmiState 103) -->
-      <imageIdModel id="80" imageId="57000" />     <!-- driveline picture (static) -->
-      <imageIdModel id="81" imageId="57200" />     <!-- path to the front axle: 57200 nothing / 57201 lit while front torque flows -->
-      <imageIdModel id="90" imageId="57200" />     <!-- path to the rear axle: 57200 nothing / 57202 lit while rear torque flows -->
+      <raDataModel id="50" modelType="Richtext" />   <!-- result / status text (also on the confirm pages) -->
+      <raDataModel id="51" modelType="Richtext" />   <!-- start page result row 1: left -->
+      <raDataModel id="61" modelType="Richtext" />   <!-- start page result row 1: right -->
+      <raDataModel id="52" modelType="Richtext" />   <!-- start page result row 2: left -->
+      <raDataModel id="62" modelType="Richtext" />   <!-- start page result row 2: right -->
+      <raDataModel id="53" modelType="Richtext" />   <!-- start page result row 3: left -->
+      <raDataModel id="63" modelType="Richtext" />   <!-- start page result row 3: right -->
+      <imageIdModel id="79" imageId="57500" />     <!-- divider -->
+      <!-- live view (hmiState 103, layout 2026-12-14) -->
+      <imageIdModel id="80" imageId="57311" />     <!-- car from above: 57300 + front share / 5, 57311 unknown -->
+      <imageIdModel id="81" imageId="57451" />     <!-- split bar: 57400 + front share %, 57451 unknown -->
       <raDataModel id="82" modelType="Richtext" /> <!-- rpm -->
-      <raDataModel id="83" modelType="Richtext" /> <!-- transfer-case / front-axle Nm -->
+      <raDataModel id="83" modelType="Richtext" /> <!-- "Vorn 38 % / 340 Nm" -->
       <raDataModel id="84" modelType="Richtext" /> <!-- gear -->
       <raDataModel id="85" modelType="Richtext" /> <!-- speed -->
-      <raDataModel id="86" modelType="Richtext" /> <!-- mode AWD/RWD -->
-      <raDataModel id="87" modelType="Richtext" /> <!-- front share % (blank until a real LMV2 source exists) -->
-      <raDataModel id="88" modelType="Richtext" /> <!-- rear share % -->
-      <raDataModel id="89" modelType="Richtext" /> <!-- rear axle Nm (calculated) -->
+      <raDataModel id="86" modelType="Richtext" /> <!-- drive: Allrad / Hinterrad -->
+      <raDataModel id="88" modelType="Richtext" /> <!-- "Hinten 62 % / 553 Nm" -->
+      <raDataModel id="89" modelType="Richtext" /> <!-- engine torque -->
     </models>
     <hmiStates>
       <hmiState id="100" text="xDrive-Status">
         <components>
-          <button id="200" text="Verteilergetriebe lesen" action="21" />
-          <button id="201" text="Hinterradantrieb anfordern" action="11" />
-          <button id="202" text="Allradantrieb wiederherstellen" action="12" />
-          <button id="210" text="Live-Ansicht" action="13" />
-          <label id="203" model="50" />
+          <button id="210" text="Live-Ansicht" action="13"><properties><property id="20" value="10" /><property id="21" value="16" /><property id="9" value="420" /><property id="10" value="60" /></properties></button>
+          <button id="200" text="Verteilergetriebe lesen" action="21"><properties><property id="20" value="10" /><property id="21" value="82" /><property id="9" value="420" /><property id="10" value="60" /></properties></button>
+          <image id="250" model="79"><properties><property id="20" value="30" /><property id="21" value="160" /><property id="9" value="380" /><property id="10" value="2" /><property id="3" value="true" /></properties></image>
+          <button id="201" text="Hinterradantrieb anfordern" action="11"><properties><property id="20" value="10" /><property id="21" value="176" /><property id="9" value="420" /><property id="10" value="60" /></properties></button>
+          <button id="202" text="Allradantrieb wiederherstellen" action="12"><properties><property id="20" value="10" /><property id="21" value="242" /><property id="9" value="420" /><property id="10" value="60" /></properties></button>
+          <label id="251" model="51"><properties><property id="20" value="480" /><property id="21" value="20" /><property id="9" value="420" /><property id="10" value="49" /></properties></label>
+          <label id="261" model="61"><properties><property id="20" value="910" /><property id="21" value="20" /><property id="9" value="330" /><property id="10" value="49" /></properties></label>
+          <label id="252" model="52"><properties><property id="20" value="480" /><property id="21" value="76" /><property id="9" value="420" /><property id="10" value="49" /></properties></label>
+          <label id="262" model="62"><properties><property id="20" value="910" /><property id="21" value="76" /><property id="9" value="330" /><property id="10" value="49" /></properties></label>
+          <label id="253" model="53"><properties><property id="20" value="480" /><property id="21" value="132" /><property id="9" value="420" /><property id="10" value="49" /></properties></label>
+          <label id="263" model="63"><properties><property id="20" value="910" /><property id="21" value="132" /><property id="9" value="330" /><property id="10" value="49" /></properties></label>
+          <label id="203" text="Hinterradantrieb nur im Stand in P, bis zum nächsten Ausschalten der Zündung."><properties><property id="20" value="480" /><property id="21" value="200" /><property id="9" value="760" /><property id="10" value="100" /></properties></label>
         </components>
       </hmiState>
       <hmiState id="101" parentId="100" text="Hinterradantrieb bestätigen">
@@ -55,50 +67,22 @@
         </components>
       </hmiState>
       <hmiState id="103" parentId="100" text="xDrive Live-Ansicht">
-        <!-- generated by build/xdrive_art_gen.py: our illustration + live values -->
+        <!-- layout 2026-12-14 (user-approved mock-up); pictures from tools/xdrive_quiet_gen.py -->
         <components>
-          <image id="230" model="80">
-            <properties><property id="20" value="260" /><property id="21" value="10" /><property id="9" value="740" /><property id="10" value="400" /><property id="3" value="true" /></properties>
-          </image>
-          <image id="231" model="81">
-            <properties><property id="20" value="447" /><property id="21" value="78" /><property id="9" value="199" /><property id="10" value="199" /><property id="3" value="true" /></properties>
-          </image>
-          <image id="242" model="90">
-            <properties><property id="20" value="652" /><property id="21" value="78" /><property id="9" value="159" /><property id="10" value="200" /><property id="3" value="true" /></properties>
-          </image>
-          <label id="235" model="85">
-            <properties><property id="20" value="30" /><property id="21" value="8" /><property id="9" value="200" /><property id="10" value="50" /></properties>
-          </label>
-          <label id="221" model="86">
-            <properties><property id="20" value="1040" /><property id="21" value="8" /><property id="9" value="200" /><property id="10" value="50" /></properties>
-          </label>
-          <label id="238" text="Vorn">
-            <properties><property id="20" value="30" /><property id="21" value="150" /><property id="9" value="200" /><property id="10" value="50" /></properties>
-          </label>
-          <label id="236" model="87">
-            <properties><property id="20" value="30" /><property id="21" value="200" /><property id="9" value="200" /><property id="10" value="50" /></properties>
-          </label>
-          <label id="239" text="Hinten">
-            <properties><property id="20" value="1040" /><property id="21" value="150" /><property id="9" value="200" /><property id="10" value="50" /></properties>
-          </label>
-          <label id="237" model="88">
-            <properties><property id="20" value="1040" /><property id="21" value="200" /><property id="9" value="200" /><property id="10" value="50" /></properties>
-          </label>
-          <label id="232" model="82">
-            <properties><property id="20" value="30" /><property id="21" value="320" /><property id="9" value="200" /><property id="10" value="50" /></properties>
-          </label>
-          <label id="241" text="Gang">
-            <properties><property id="20" value="1040" /><property id="21" value="320" /><property id="9" value="90" /><property id="10" value="50" /></properties>
-          </label>
-          <label id="234" model="84">
-            <properties><property id="20" value="1135" /><property id="21" value="320" /><property id="9" value="60" /><property id="10" value="50" /></properties>
-          </label>
-          <label id="233" model="83">
-            <properties><property id="20" value="375" /><property id="21" value="355" /><property id="9" value="162" /><property id="10" value="50" /></properties>
-          </label>
-          <label id="240" model="89">
-            <properties><property id="20" value="724" /><property id="21" value="355" /><property id="9" value="162" /><property id="10" value="50" /></properties>
-          </label>
+          <label id="270" text="Tempo"><properties><property id="20" value="60" /><property id="21" value="10" /><property id="9" value="250" /><property id="10" value="49" /></properties></label>
+          <label id="235" model="85"><properties><property id="20" value="60" /><property id="21" value="52" /><property id="9" value="250" /><property id="10" value="49" /></properties></label>
+          <label id="271" text="Drehzahl"><properties><property id="20" value="60" /><property id="21" value="120" /><property id="9" value="250" /><property id="10" value="49" /></properties></label>
+          <label id="232" model="82"><properties><property id="20" value="60" /><property id="21" value="162" /><property id="9" value="250" /><property id="10" value="49" /></properties></label>
+          <label id="272" text="Gang"><properties><property id="20" value="60" /><property id="21" value="230" /><property id="9" value="250" /><property id="10" value="49" /></properties></label>
+          <label id="234" model="84"><properties><property id="20" value="60" /><property id="21" value="272" /><property id="9" value="250" /><property id="10" value="49" /></properties></label>
+          <label id="275" text="Antrieb"><properties><property id="20" value="970" /><property id="21" value="10" /><property id="9" value="260" /><property id="10" value="49" /></properties></label>
+          <label id="221" model="86"><properties><property id="20" value="970" /><property id="21" value="52" /><property id="9" value="260" /><property id="10" value="49" /></properties></label>
+          <label id="276" text="Motormoment"><properties><property id="20" value="970" /><property id="21" value="120" /><property id="9" value="260" /><property id="10" value="49" /></properties></label>
+          <label id="240" model="89"><properties><property id="20" value="970" /><property id="21" value="162" /><property id="9" value="260" /><property id="10" value="49" /></properties></label>
+          <image id="230" model="80"><properties><property id="20" value="370" /><property id="21" value="10" /><property id="9" value="540" /><property id="10" value="250" /><property id="3" value="true" /></properties></image>
+          <image id="231" model="81"><properties><property id="20" value="370" /><property id="21" value="280" /><property id="9" value="540" /><property id="10" value="18" /><property id="3" value="true" /></properties></image>
+          <label id="233" model="83"><properties><property id="20" value="370" /><property id="21" value="310" /><property id="9" value="270" /><property id="10" value="49" /></properties></label>
+          <label id="237" model="88"><properties><property id="20" value="650" /><property id="21" value="310" /><property id="9" value="260" /><property id="10" value="49" /></properties></label>
         </components>
       </hmiState>
     </hmiStates>

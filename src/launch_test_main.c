@@ -50,6 +50,9 @@ int main(void) {
     lt_set_mode(&t, LT_0_60);    ok("mode 0-60 thresholds",   t.start_mkph == 0 && t.finish_mkph == 96561 && t.state == LT_IDLE);
     lt_set_mode(&t, LT_60_130);  ok("mode 60-130 thresholds", t.start_mkph == 96561 && t.finish_mkph == 209215);
     lt_set_mode(&t, LT_0_100);   ok("mode 0-100 thresholds",  t.start_mkph == 0 && t.finish_mkph == 100000);
+    ok("split 50 km/h in 0-100",  t.split_mkph == 50000);
+    lt_set_mode(&t, LT_0_60);    ok("split 30 mph in 0-60",    t.split_mkph == 48280);
+    lt_set_mode(&t, LT_0_100);
     lt_set_mode(&t, LT_100_200); ok("mode 100-200 thresholds",t.start_mkph == 100000 && t.finish_mkph == 200000);
 
     /* ---- arm semantics ---- */

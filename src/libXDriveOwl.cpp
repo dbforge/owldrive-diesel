@@ -59,7 +59,9 @@ const unsigned kLivePoll  = 0x584C5649u;    /* "XLVI" live-poll key (distinct fr
 const unsigned kLiveUiMs  = 250u;
 /* live view = driveline view (the project notes 4): text on a driveline drawing; the front prop shaft image
  * shows whether the front axle is driven. Front/rear share stays "--" until a real LMV2 source is found. */
-const unsigned kShaftOff = 57200u, kShaftOn = 57201u, kRearOn = 57202u;   /* 57200 = nothing drawn */
+/* quiet pictures (layout 2026-12-14, tools/xdrive_quiet_gen.py): car from above 57300 + front share / 5 (57311 unknown),
+ * split bar 57400 + front share % (57451 unknown) */
+const unsigned kCar0 = 57300u, kCarUnknown = 57311u, kSplit0 = 57400u, kSplitUnknown = 57451u;
 
 struct LiveCtx { char host[16]; unsigned port; xdrive_frame *frame; volatile sig_atomic_t *cancel; };
 extern "C" void *xdrive_live_thread(void *arg) {
@@ -84,10 +86,31 @@ class XDriveOwlApp : public bmw::PluginApp {
     volatile sig_atomic_t live_cancel_;
     unsigned live_gen_;
     xdrive_frame lframe_;
-    char lmode_[8], lrpm_[16], lfront_[24], lpct_[40], lrear_[8], lrearnm_[16], lgear_[8], lspeed_[16];
-    unsigned lshaft_, lrearimg_;
+    char lmode_[16], lrpm_[16], lfront_[40], leng_[16], lrear_[40], lgear_[8], lspeed_[16];
+    unsigned lcar_, lsplit_;
+    char rows_[6][48];
 
-    void status(const char* v) { updateModel(50u, bmw::BasicString<char>(v)); }
+    /* Result / status: the whole text on model 50 (the confirm pages show it), and on the start page one sentence per
+     * row, "Verteilergetriebe: Allradantrieb." -> "Verteilergetriebe" left, "Allradantrieb" right (layout 2026-12-14). */
+    void row(unsigned k, const char *l, const char *r) {
+        if (strncmp(rows_[k], l, sizeof rows_[k] - 1)) { updateModel(51u + k, bmw::BasicString<char>(l)); strncpy(rows_[k], l, sizeof rows_[k] - 1); rows_[k][sizeof rows_[k] - 1] = 0; }
+        if (strncmp(rows_[3 + k], r, sizeof rows_[3 + k] - 1)) { updateModel(61u + k, bmw::BasicString<char>(r)); strncpy(rows_[3 + k], r, sizeof rows_[3 + k] - 1); rows_[3 + k][sizeof rows_[3 + k] - 1] = 0; }
+    }
+    void status(const char* v) {
+        updateModel(50u, bmw::BasicString<char>(v));
+        const char *p = v; unsigned k = 0;
+        while (k < 3u && *p) {
+            while (*p == ' ') ++p;
+            const char *e = strstr(p, ". "); size_t n = e ? (size_t)(e - p) : strlen(p);
+            char line[48]; if (n > sizeof line - 1) n = sizeof line - 1;
+            memcpy(line, p, n); line[n] = 0;
+            if (n && line[n - 1] == '.') line[n - 1] = 0;
+            char *c = strstr(line, ": ");
+            if (c) { *c = 0; row(k, line, c + 2); } else row(k, line, "");
+            ++k; p = e ? e + 2 : p + strlen(p);
+        }
+        for (; k < 3u; ++k) row(k, "", "");
+    }
     void joinWorker() { if (active_) { pthread_join(tid_, 0); active_ = false; } }
     void stopWorker() {
         ++generation_;
@@ -168,27 +191,29 @@ class XDriveOwlApp : public bmw::PluginApp {
     }
     void renderLive() {
         xdrive_frame f = lsnap();
-        char b[24];
-        int awd = f.connected && (f.valid & 1u) && f.mode;
-        const char* m = !f.connected ? "--" : ((f.valid & 1u) ? (f.mode ? "Allrad" : "Heck") : "--");
+        char b[40];
+        const char* m = !f.connected ? "--" : ((f.valid & 1u) ? (f.mode ? "Allrad" : "Hinterrad") : "--");
         pushText(86u, m, lmode_, sizeof lmode_);
-        /* user 2026-12-03: a power path is yellow ONLY while torque flows through it (not by AWD state) */
-        { unsigned image = ((f.valid & 2u) && f.front_show > 0) ? kShaftOn : kShaftOff;
-          if (image != lshaft_) { updateModel(81u, bmw::ImageID(image)); lshaft_ = image; }
-          image = f.rear_nm > 0 ? kRearOn : kShaftOff;
-          if (image != lrearimg_) { updateModel(90u, bmw::ImageID(image)); lrearimg_ = image; } }
-        if (f.valid & 4u) snprintf(b, sizeof b, "%u 1/min", f.rpm); else strcpy(b, "-- 1/min");
-        pushText(82u, b, lrpm_, sizeof lrpm_);
         /* front / rear axle torque + share. Front = transfer-case clutch torque; rear and the shares are CALCULATED
          * (xdrive_split: engine torque x gear ratio; user request 2026-11-30). "--" when not computable. */
-        if ((f.valid & 2u) && f.front_show >= 0) snprintf(b, sizeof b, "%d Nm", f.front_show); else strcpy(b, "-- Nm");
+        const int pct = f.front_pct;
+        { unsigned car = pct >= 0 ? kCar0 + (unsigned)((pct + 2) / 5) : kCarUnknown;
+          if (car > kCar0 + 10u && pct >= 0) car = kCar0 + 10u;
+          if (car != lcar_) { updateModel(80u, bmw::ImageID(car)); lcar_ = car; }
+          unsigned sp = pct >= 0 ? kSplit0 + (unsigned)(pct > 50 ? 50 : pct) : kSplitUnknown;
+          if (sp != lsplit_) { updateModel(81u, bmw::ImageID(sp)); lsplit_ = sp; } }
+        /* Latin-1 middle dot only as a %s argument (the head unit's snprintf stops at non-ASCII in the format) */
+        if (pct >= 0 && (f.valid & 2u) && f.front_show >= 0) snprintf(b, sizeof b, "Vorn %d %% %s %d Nm", pct, "\267", f.front_show);
+        else if ((f.valid & 2u) && f.front_show >= 0) snprintf(b, sizeof b, "Vorn %d Nm", f.front_show);
+        else strcpy(b, "Vorn --");
         pushText(83u, b, lfront_, sizeof lfront_);
-        if (f.rear_nm >= 0) snprintf(b, sizeof b, "%d Nm", f.rear_nm); else strcpy(b, "-- Nm");
-        pushText(89u, b, lrearnm_, sizeof lrearnm_);
-        if (f.front_pct >= 0) snprintf(b, sizeof b, "%d %%", f.front_pct); else strcpy(b, "-- %");
-        pushText(87u, b, lpct_, sizeof lpct_);
-        if (f.front_pct >= 0) snprintf(b, sizeof b, "%d %%", 100 - f.front_pct); else strcpy(b, "-- %");
+        if (pct >= 0 && f.rear_nm >= 0) snprintf(b, sizeof b, "Hinten %d %% %s %d Nm", 100 - pct, "\267", f.rear_nm);
+        else strcpy(b, "Hinten --");
         pushText(88u, b, lrear_, sizeof lrear_);
+        if (f.valid & 32u) snprintf(b, sizeof b, "%d Nm", f.eng_nm); else strcpy(b, "-- Nm");
+        pushText(89u, b, leng_, sizeof leng_);
+        if (f.valid & 4u) snprintf(b, sizeof b, "%u 1/min", f.rpm); else strcpy(b, "-- 1/min");
+        pushText(82u, b, lrpm_, sizeof lrpm_);
         if (f.valid & 16u) { if (f.gear == 0) strcpy(b, "N"); else snprintf(b, sizeof b, "%d", f.gear); } else strcpy(b, "--");
         pushText(84u, b, lgear_, sizeof lgear_);
         if ((f.valid & 8u) && f.speed_kph >= 0) snprintf(b, sizeof b, "%d km/h", f.speed_kph); else strcpy(b, "-- km/h");
@@ -198,7 +223,7 @@ class XDriveOwlApp : public bmw::PluginApp {
         bool vis; if (!e.readBool(vis)) return true;
         if (vis) {
             if (!live_on_) {
-                lmode_[0] = lrpm_[0] = lfront_[0] = lpct_[0] = lrear_[0] = lrearnm_[0] = lgear_[0] = lspeed_[0] = 0; lshaft_ = 0u; lrearimg_ = 0u;
+                lmode_[0] = lrpm_[0] = lfront_[0] = leng_[0] = lrear_[0] = lgear_[0] = lspeed_[0] = 0; lcar_ = 0u; lsplit_ = 0u;
                 memset(&lframe_, 0, sizeof lframe_);
                 startLive(); renderLive(); postLive();
             }
@@ -213,7 +238,8 @@ public:
           tid_(0), active_(false), pipe_(-1), generation_(0), cancel_(1), used_(0),
           live_tid_(0), live_on_(false), live_cancel_(0), live_gen_(0) {
         memset(&lframe_, 0, sizeof lframe_);
-        lmode_[0] = lrpm_[0] = lfront_[0] = lpct_[0] = lrear_[0] = lrearnm_[0] = lgear_[0] = lspeed_[0] = 0; lshaft_ = 0u; lrearimg_ = 0u;
+        lmode_[0] = lrpm_[0] = lfront_[0] = leng_[0] = lrear_[0] = lgear_[0] = lspeed_[0] = 0; lcar_ = 0u; lsplit_ = 0u;
+        memset(rows_, 1, sizeof rows_); for (unsigned k = 0; k < 6u; ++k) rows_[k][1] = 0;
     }
     virtual ~XDriveOwlApp() { stopWorker(); stopLive(); }
     virtual bool onFinalize() { stopWorker(); stopLive(); return true; }

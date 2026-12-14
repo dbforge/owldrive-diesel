@@ -16,11 +16,21 @@ enum { TR_ROWS = 12 };
 
 static const char *const TR_NAME[TR_CAT] = {
     "Ladedruck bar", "Ansaugluft \260C", "Lambda", "Raildruck bar", "Z\374ndwinkel \260KW", "ZW-R\374ckn. \260KW", "Drehmoment Nm",
-    "Drehzahl 1/min", "Leistung PS (ber.)", "K\374hlmittel \260C", "\326ldruck bar", "\326ltemp. \260C", "Batterie V", "Klopfen max",
+    "Drehzahl 1/min", "Leistung PS", "K\374hlmittel \260C", "\326ldruck bar", "\326ltemp. \260C", "Batterie V", "Klopfen max",
     "(leer)" };   /* Latin-1; the menu page shows bar / Lambda / PS (libTuningOwl.cpp converts, tr_fill keeps psi / AFR / hp) */
 
 static const unsigned char TR_DEFAULTS[TR_ROWS] = { TR_BOOST, TR_IAT, TR_AFR, TR_RAIL, TR_TIMING, TR_RETARD,
                                                     TR_TORQUE, TR_RPM, TR_HP, TR_COOL, TR_OILP, TR_OILT };
+/* Diesel (B57 DDE, quiet look 2026-12-14): only what the car gives; empty rows instead of spark/knock/oil pressure. */
+static const unsigned char TR_DEFAULTS_DIESEL[TR_ROWS] = { TR_BOOST, TR_RAIL, TR_AFR, TR_IAT, TR_EMPTY, TR_EMPTY,
+                                                           TR_TORQUE, TR_HP, TR_RPM, TR_COOL, TR_OILT, TR_EMPTY };
+
+/* 1 if slot equals defaults (the user never customised it) */
+static int tr_is_default(const unsigned char *slot, const unsigned char *def) {
+    unsigned i;
+    for (i = 0; i < TR_ROWS; ++i) if (slot[i] != def[i]) return 0;
+    return 1;
+}
 
 /* One displayed row: target / actual / session range, all in (value * scale) units. */
 typedef struct {

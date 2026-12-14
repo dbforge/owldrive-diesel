@@ -79,6 +79,7 @@ int hsfz_read_obd(int fd, unsigned ecu, unsigned pid, unsigned char *out, unsign
 /* 1 = the engine unit reports diesel fuel (OBD 01 51, read by hsfz_note_dme), 0 = petrol or not answered. The diesel
  * units (Bosch DDE, B47 / B57) do not know the MG1 identifiers, so the apps read them through standard OBD instead. */
 int hsfz_engine_diesel(void);
+int hsfz_engine_known(void);     /* 1 once hsfz_engine_diesel() has decided (identification or 01 51 answered) */
 /* Charge pressure, absolute hPa, from standard OBD: 01 70 boost sensor A, else 01 87 intake manifold sensor A
  * (both 1/32 kPa), else 01 0B (1 kPa, ends at 255 kPa). -1 = none of them answered. */
 int hsfz_read_charge_hpa(int fd, unsigned ecu);
