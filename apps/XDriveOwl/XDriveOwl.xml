@@ -38,18 +38,17 @@
     <hmiStates>
       <hmiState id="100" text="xDrive-Status">
         <components>
-          <button id="210" text="Live-Ansicht" action="13"><properties><property id="20" value="10" /><property id="21" value="16" /><property id="9" value="420" /><property id="10" value="60" /></properties></button>
-          <button id="200" text="Verteilergetriebe lesen" action="21"><properties><property id="20" value="10" /><property id="21" value="82" /><property id="9" value="420" /><property id="10" value="60" /></properties></button>
+          <button id="200" text="  VTG-Status lesen" action="21"><properties><property id="20" value="10" /><property id="21" value="16" /><property id="9" value="420" /><property id="10" value="60" /></properties></button>
+          <button id="210" text="  Live-Ansicht" action="13"><properties><property id="20" value="10" /><property id="21" value="82" /><property id="9" value="420" /><property id="10" value="60" /></properties></button>
           <image id="250" model="79"><properties><property id="20" value="30" /><property id="21" value="160" /><property id="9" value="380" /><property id="10" value="2" /><property id="3" value="true" /></properties></image>
-          <button id="201" text="Hinterradantrieb anfordern" action="11"><properties><property id="20" value="10" /><property id="21" value="176" /><property id="9" value="420" /><property id="10" value="60" /></properties></button>
-          <button id="202" text="Allradantrieb wiederherstellen" action="12"><properties><property id="20" value="10" /><property id="21" value="242" /><property id="9" value="420" /><property id="10" value="60" /></properties></button>
+          <button id="201" text="  Hinterradantrieb" action="11"><properties><property id="20" value="10" /><property id="21" value="176" /><property id="9" value="420" /><property id="10" value="60" /></properties></button>
+          <button id="202" text="  Allradantrieb" action="12"><properties><property id="20" value="10" /><property id="21" value="242" /><property id="9" value="420" /><property id="10" value="60" /></properties></button>
           <label id="251" model="51"><properties><property id="20" value="480" /><property id="21" value="20" /><property id="9" value="420" /><property id="10" value="49" /></properties></label>
           <label id="261" model="61"><properties><property id="20" value="910" /><property id="21" value="20" /><property id="9" value="330" /><property id="10" value="49" /></properties></label>
           <label id="252" model="52"><properties><property id="20" value="480" /><property id="21" value="76" /><property id="9" value="420" /><property id="10" value="49" /></properties></label>
           <label id="262" model="62"><properties><property id="20" value="910" /><property id="21" value="76" /><property id="9" value="330" /><property id="10" value="49" /></properties></label>
           <label id="253" model="53"><properties><property id="20" value="480" /><property id="21" value="132" /><property id="9" value="420" /><property id="10" value="49" /></properties></label>
           <label id="263" model="63"><properties><property id="20" value="910" /><property id="21" value="132" /><property id="9" value="330" /><property id="10" value="49" /></properties></label>
-          <label id="203" text="Hinterradantrieb nur im Stand in P, bis zum nächsten Ausschalten der Zündung."><properties><property id="20" value="480" /><property id="21" value="200" /><property id="9" value="760" /><property id="10" value="100" /></properties></label>
         </components>
       </hmiState>
       <hmiState id="101" parentId="100" text="Hinterradantrieb bestätigen">
@@ -59,7 +58,7 @@
           <label id="206" model="50" />
         </components>
       </hmiState>
-      <hmiState id="102" parentId="100" text="Allradantrieb wiederherstellen">
+      <hmiState id="102" parentId="100" text="  Allradantrieb">
         <components>
           <label id="207" text="Nur im Stand und in Stellung P." />
           <button id="208" action="23" text="Allradantrieb jetzt wiederherstellen" />

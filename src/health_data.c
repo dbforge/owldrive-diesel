@@ -231,8 +231,8 @@ int health_scan_run(const char *host, unsigned port, char *out, unsigned cap, vo
     if (fd < 0) { hsfz_emit(out, cap, &pos, "Diagnose-Gateway nicht erreichbar.\n"); return -1; }
     /* summary line first; its four 2-digit slots are filled in after the scan (offsets are fixed) */
     sum_at = pos;
-    hsfz_emit(out, cap, &pos, "Gepr\374ft: 00 SG, 00 mit Fehlern, 00 fehlerfrei, 00 ohne Antwort\n");
-    hsfz_emit(out, cap, &pos, g_full ? "Volltest (alle Steuerger\344te dieses Fahrzeugs)\n" : "Schnelltest (die wichtigsten Steuerger\344te)\n");
+    hsfz_emit(out, cap, &pos, "Gepr\374ft: 00 SG, 00 mit Fehlern, 00 ohne Antwort\n");
+    hsfz_emit(out, cap, &pos, g_full ? "Volltest: alle Steuerger\344te\n" : "Schnelltest: wichtigste Steuerger\344te\n");
     health_units_load(present);
     for (i = 0; i < (unsigned)HS_ECUS; ++i) { answered[i] = -1; if (present[i] == -1 && i < scan_n) first = 1; }
     for (i = 0; i < scan_n && hsfz_run_ok(); ++i) {
@@ -247,7 +247,7 @@ int health_scan_run(const char *host, unsigned port, char *out, unsigned cap, vo
     if (hsfz_run_ok()) units_learn(present, answered);
     if (first) hsfz_emit(out, cap, &pos, "(erster Test: verbaute Steuerger\344te ermittelt)\n");
     put2(out, cap, sum_at + 9, nscanned);  put2(out, cap, sum_at + 16, nfault);   /* byte offsets of the 00 slots (Latin-1: one byte per character) */
-    put2(out, cap, sum_at + 32, nclean);   put2(out, cap, sum_at + 47, nsilent);
+    put2(out, cap, sum_at + 32, nsilent);  (void)nclean;   /* "fehlerfrei" dropped: the line was too wide (car 2026-12-22) */
     if (!nfault) hsfz_emit(out, cap, &pos, "Keine Fehler gespeichert.\n");
     if (hsfz_run_ok()) {
         hsfz_emit(out, cap, &pos, "\nSteuerger\344te-Kennung (TNr / SW):\n");

@@ -240,11 +240,17 @@ class SportOwl : public bmw::PluginApp {
         text(4u, b);
         /* status line stays empty: no "Verbinde..." (car wish 2026-12-14; the OEM displays show no link state) */
         {   /* CDS test (2026-12-14): car-data torque and acceleration as they arrive, next to our own values */
-            char t[12], la[12], lo[12], s[64];
+            char t[12], la[12], lo[16], s[64];
             cdsNum(cdsTq_, "torque", t, sizeof t);
             cdsNum(cdsRaw_, "lateral", la, sizeof la);
-            cdsNum(cdsRaw_, "longitudinal", lo, sizeof lo);
-            snprintf(s, sizeof s, "CDS M %s  q %s  l %s", t, la, lo);
+            {   /* the key after "lateral" is unknown: show the 14 characters that follow its value */
+                const char *p = strstr(cdsRaw_, "lateral"); unsigned n = 0;
+                if (p) { p += 7; while (*p && *p != ',' && *p != '}') ++p; }
+                else p = cdsRaw_;
+                while (p && *p && n + 1u < sizeof lo && n < 14u) lo[n++] = *p++;
+                lo[n] = 0;
+            }
+            snprintf(s, sizeof s, "M %s q %s %s", t, la, lo);
             text(5u, s);
         }
     }

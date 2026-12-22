@@ -190,7 +190,7 @@ public:
         { Action f; f.m_obj = this; f.m_exec = &Action::execImpl<HealthOwl, &HealthOwl::doFull>; addHandler(24u, f); }
         { Action p; p.m_obj = this; p.m_exec = &Action::execImpl<HealthOwl, &HealthOwl::doPrev>; addHandler(22u, p); }
         { Action nx; nx.m_obj = this; nx.m_exec = &Action::execImpl<HealthOwl, &HealthOwl::doNext>; addHandler(23u, nx); }
-        put(59u, "Liest nur, l\366scht nichts.");
+        put(59u, "L\366scht nichts.");
         status("Schnelltest: die wichtigsten Steuerger\344te. Volltest: alle.");
         return true;
     }

@@ -75,6 +75,10 @@
     </models>
     <hmiStates>
       <hmiState id="100" text="Motordiagnose">
+        <optionComponents>
+          <button id="730" action="27" text="Steuergeräte-Abfrage" />
+          <button id="731" action="30" text="Zeilen anpassen" />
+        </optionComponents>
         <components>
           <image id="400" model="40">
             <properties>
@@ -91,139 +95,127 @@
           <image id="440" model="140">
             <properties>
               <property id="20" value="30" /><property id="21" value="78" />
-              <property id="9" value="180" /><property id="10" value="44" /><property id="3" value="true" />
+              <property id="9" value="150" /><property id="10" value="44" /><property id="3" value="true" />
             </properties>
           </image>
           <image id="441" model="141">
             <properties>
               <property id="20" value="30" /><property id="21" value="127" />
-              <property id="9" value="180" /><property id="10" value="44" /><property id="3" value="true" />
+              <property id="9" value="150" /><property id="10" value="44" /><property id="3" value="true" />
             </properties>
           </image>
           <image id="442" model="142">
             <properties>
               <property id="20" value="30" /><property id="21" value="176" />
-              <property id="9" value="180" /><property id="10" value="44" /><property id="3" value="true" />
+              <property id="9" value="150" /><property id="10" value="44" /><property id="3" value="true" />
             </properties>
           </image>
           <image id="443" model="143">
             <properties>
               <property id="20" value="30" /><property id="21" value="225" />
-              <property id="9" value="180" /><property id="10" value="44" /><property id="3" value="true" />
+              <property id="9" value="150" /><property id="10" value="44" /><property id="3" value="true" />
             </properties>
           </image>
           <image id="444" model="144">
             <properties>
               <property id="20" value="30" /><property id="21" value="274" />
-              <property id="9" value="180" /><property id="10" value="44" /><property id="3" value="true" />
+              <property id="9" value="150" /><property id="10" value="44" /><property id="3" value="true" />
             </properties>
           </image>
           <image id="445" model="145">
             <properties>
               <property id="20" value="30" /><property id="21" value="323" />
-              <property id="9" value="180" /><property id="10" value="44" /><property id="3" value="true" />
+              <property id="9" value="150" /><property id="10" value="44" /><property id="3" value="true" />
             </properties>
           </image>
           <image id="446" model="146">
             <properties>
               <property id="20" value="650" /><property id="21" value="78" />
-              <property id="9" value="180" /><property id="10" value="44" /><property id="3" value="true" />
+              <property id="9" value="150" /><property id="10" value="44" /><property id="3" value="true" />
             </properties>
           </image>
           <image id="447" model="147">
             <properties>
               <property id="20" value="650" /><property id="21" value="127" />
-              <property id="9" value="180" /><property id="10" value="44" /><property id="3" value="true" />
+              <property id="9" value="150" /><property id="10" value="44" /><property id="3" value="true" />
             </properties>
           </image>
           <image id="448" model="148">
             <properties>
               <property id="20" value="650" /><property id="21" value="176" />
-              <property id="9" value="180" /><property id="10" value="44" /><property id="3" value="true" />
+              <property id="9" value="150" /><property id="10" value="44" /><property id="3" value="true" />
             </properties>
           </image>
           <image id="449" model="149">
             <properties>
               <property id="20" value="650" /><property id="21" value="225" />
-              <property id="9" value="180" /><property id="10" value="44" /><property id="3" value="true" />
+              <property id="9" value="150" /><property id="10" value="44" /><property id="3" value="true" />
             </properties>
           </image>
           <image id="450" model="150">
             <properties>
               <property id="20" value="650" /><property id="21" value="274" />
-              <property id="9" value="180" /><property id="10" value="44" /><property id="3" value="true" />
+              <property id="9" value="150" /><property id="10" value="44" /><property id="3" value="true" />
             </properties>
           </image>
           <image id="451" model="151">
             <properties>
               <property id="20" value="650" /><property id="21" value="323" />
-              <property id="9" value="180" /><property id="10" value="44" /><property id="3" value="true" />
+              <property id="9" value="150" /><property id="10" value="44" /><property id="3" value="true" />
             </properties>
           </image>
           <label id="500" model="100">
             <properties>
-              <property id="20" value="536" /><property id="21" value="78" />
-              <property id="9" value="94" /><property id="10" value="349" />
+              <property id="20" value="528" /><property id="21" value="78" />
+              <property id="9" value="102" /><property id="10" value="349" />
             </properties>
           </label>
           <label id="501" model="101">
             <properties>
-              <property id="20" value="236" /><property id="21" value="78" />
-              <property id="9" value="100" /><property id="10" value="349" />
+              <property id="20" value="192" /><property id="21" value="78" />
+              <property id="9" value="112" /><property id="10" value="349" />
             </properties>
           </label>
           <label id="502" model="102">
             <properties>
-              <property id="20" value="336" /><property id="21" value="78" />
-              <property id="9" value="100" /><property id="10" value="349" />
+              <property id="20" value="304" /><property id="21" value="78" />
+              <property id="9" value="112" /><property id="10" value="349" />
             </properties>
           </label>
           <label id="503" model="103">
             <properties>
-              <property id="20" value="436" /><property id="21" value="78" />
-              <property id="9" value="100" /><property id="10" value="349" />
+              <property id="20" value="416" /><property id="21" value="78" />
+              <property id="9" value="112" /><property id="10" value="349" />
             </properties>
           </label>
           <label id="504" model="104">
             <properties>
-              <property id="20" value="1156" /><property id="21" value="78" />
-              <property id="9" value="94" /><property id="10" value="349" />
+              <property id="20" value="1148" /><property id="21" value="78" />
+              <property id="9" value="102" /><property id="10" value="349" />
             </properties>
           </label>
           <label id="505" model="105">
             <properties>
-              <property id="20" value="856" /><property id="21" value="78" />
-              <property id="9" value="100" /><property id="10" value="349" />
+              <property id="20" value="812" /><property id="21" value="78" />
+              <property id="9" value="112" /><property id="10" value="349" />
             </properties>
           </label>
           <label id="506" model="106">
             <properties>
-              <property id="20" value="956" /><property id="21" value="78" />
-              <property id="9" value="100" /><property id="10" value="349" />
+              <property id="20" value="924" /><property id="21" value="78" />
+              <property id="9" value="112" /><property id="10" value="349" />
             </properties>
           </label>
           <label id="507" model="107">
             <properties>
-              <property id="20" value="1056" /><property id="21" value="78" />
-              <property id="9" value="100" /><property id="10" value="349" />
+              <property id="20" value="1036" /><property id="21" value="78" />
+              <property id="9" value="112" /><property id="10" value="349" />
             </properties>
           </label>
-          <button id="700" text="Min/Max löschen" action="23">
+          <button id="700" text="  Min/Max löschen" action="23">
             <properties>
-              <property id="20" value="60" /><property id="21" value="388" />
-              <property id="9" value="360" /><property id="10" value="50" />
-            </properties>
-          </button>
-          <button id="701" text="Steuergeräte-Abfrage" action="27">
-            <properties>
-              <property id="20" value="460" /><property id="21" value="388" />
-              <property id="9" value="360" /><property id="10" value="50" />
-            </properties>
-          </button>
-          <button id="702" text="Zeilen anpassen" action="30">
-            <properties>
-              <property id="20" value="860" /><property id="21" value="388" />
-              <property id="9" value="360" /><property id="10" value="50" />
+              <property id="20" value="20" /><property id="21" value="388" />
+              <property id="9" value="400" /><property id="10" value="50" />
             </properties>
           </button>
         </components>
@@ -236,7 +228,7 @@
               <property id="9" value="880" /><property id="10" value="50" />
             </properties>
           </label>
-          <button id="710" text="Min/Max löschen" action="23">
+          <button id="710" text="  Min/Max löschen" action="23">
             <properties>
               <property id="20" value="950" /><property id="21" value="2" />
               <property id="9" value="290" /><property id="10" value="50" />
@@ -318,25 +310,25 @@
       </hmiState>
       <hmiState id="102" parentId="100" text="Motordiagnose - SG-Abfrage">
         <components>
-          <button id="711" text="Abfragen" action="26">
+          <button id="711" text="  Abfragen" action="26">
             <properties>
               <property id="20" value="30" /><property id="21" value="6" />
               <property id="9" value="300" /><property id="10" value="54" />
             </properties>
           </button>
-          <button id="712" text="Zurück" action="28">
+          <button id="712" text="  Zurück" action="28">
             <properties>
               <property id="20" value="30" /><property id="21" value="68" />
               <property id="9" value="300" /><property id="10" value="54" />
             </properties>
           </button>
-          <button id="713" text="Weiter" action="29">
+          <button id="713" text="  Weiter" action="29">
             <properties>
               <property id="20" value="30" /><property id="21" value="130" />
               <property id="9" value="300" /><property id="10" value="54" />
             </properties>
           </button>
-          <button id="714" text="Klopfen (Benziner)" action="24">
+          <button id="714" text="  Klopfen" action="24">
             <properties>
               <property id="20" value="30" /><property id="21" value="192" />
               <property id="9" value="300" /><property id="10" value="54" />
@@ -358,40 +350,40 @@
       </hmiState>
       <hmiState id="103" parentId="100" text="Motordiagnose - Anpassen">
         <components>
-          <button id="720" text="Nächste Zeile" action="60">
+          <button id="720" text="  Nächste Zeile" action="60">
             <properties>
               <property id="20" value="30" /><property id="21" value="6" />
-              <property id="9" value="300" /><property id="10" value="54" />
+              <property id="9" value="330" /><property id="10" value="54" />
             </properties>
           </button>
-          <button id="721" text="Vorherige Zeile" action="61">
+          <button id="721" text="  Vorherige Zeile" action="61">
             <properties>
               <property id="20" value="30" /><property id="21" value="68" />
-              <property id="9" value="300" /><property id="10" value="54" />
+              <property id="9" value="330" /><property id="10" value="54" />
             </properties>
           </button>
-          <button id="722" text="Wert ändern" action="62">
+          <button id="722" text="  Wert ändern" action="62">
             <properties>
               <property id="20" value="30" /><property id="21" value="130" />
-              <property id="9" value="300" /><property id="10" value="54" />
+              <property id="9" value="330" /><property id="10" value="54" />
             </properties>
           </button>
-          <button id="723" text="Nach oben" action="63">
+          <button id="723" text="  Nach oben" action="63">
             <properties>
               <property id="20" value="30" /><property id="21" value="192" />
-              <property id="9" value="300" /><property id="10" value="54" />
+              <property id="9" value="330" /><property id="10" value="54" />
             </properties>
           </button>
-          <button id="724" text="Nach unten" action="64">
+          <button id="724" text="  Nach unten" action="64">
             <properties>
               <property id="20" value="30" /><property id="21" value="254" />
-              <property id="9" value="300" /><property id="10" value="54" />
+              <property id="9" value="330" /><property id="10" value="54" />
             </properties>
           </button>
-          <button id="725" text="Standard" action="65">
+          <button id="725" text="  Standard" action="65">
             <properties>
               <property id="20" value="30" /><property id="21" value="316" />
-              <property id="9" value="300" /><property id="10" value="54" />
+              <property id="9" value="330" /><property id="10" value="54" />
             </properties>
           </button>
           <label id="640" model="159">
@@ -402,73 +394,73 @@
           </label>
           <label id="650" model="160">
             <properties>
-              <property id="20" value="370" /><property id="21" value="10" />
+              <property id="20" value="390" /><property id="21" value="10" />
               <property id="9" value="420" /><property id="10" value="50" />
             </properties>
           </label>
           <label id="651" model="161">
             <properties>
-              <property id="20" value="370" /><property id="21" value="72" />
+              <property id="20" value="390" /><property id="21" value="72" />
               <property id="9" value="420" /><property id="10" value="50" />
             </properties>
           </label>
           <label id="652" model="162">
             <properties>
-              <property id="20" value="370" /><property id="21" value="134" />
+              <property id="20" value="390" /><property id="21" value="134" />
               <property id="9" value="420" /><property id="10" value="50" />
             </properties>
           </label>
           <label id="653" model="163">
             <properties>
-              <property id="20" value="370" /><property id="21" value="196" />
+              <property id="20" value="390" /><property id="21" value="196" />
               <property id="9" value="420" /><property id="10" value="50" />
             </properties>
           </label>
           <label id="654" model="164">
             <properties>
-              <property id="20" value="370" /><property id="21" value="258" />
+              <property id="20" value="390" /><property id="21" value="258" />
               <property id="9" value="420" /><property id="10" value="50" />
             </properties>
           </label>
           <label id="655" model="165">
             <properties>
-              <property id="20" value="370" /><property id="21" value="320" />
+              <property id="20" value="390" /><property id="21" value="320" />
               <property id="9" value="420" /><property id="10" value="50" />
             </properties>
           </label>
           <label id="656" model="166">
             <properties>
-              <property id="20" value="810" /><property id="21" value="10" />
+              <property id="20" value="820" /><property id="21" value="10" />
               <property id="9" value="420" /><property id="10" value="50" />
             </properties>
           </label>
           <label id="657" model="167">
             <properties>
-              <property id="20" value="810" /><property id="21" value="72" />
+              <property id="20" value="820" /><property id="21" value="72" />
               <property id="9" value="420" /><property id="10" value="50" />
             </properties>
           </label>
           <label id="658" model="168">
             <properties>
-              <property id="20" value="810" /><property id="21" value="134" />
+              <property id="20" value="820" /><property id="21" value="134" />
               <property id="9" value="420" /><property id="10" value="50" />
             </properties>
           </label>
           <label id="659" model="169">
             <properties>
-              <property id="20" value="810" /><property id="21" value="196" />
+              <property id="20" value="820" /><property id="21" value="196" />
               <property id="9" value="420" /><property id="10" value="50" />
             </properties>
           </label>
           <label id="660" model="170">
             <properties>
-              <property id="20" value="810" /><property id="21" value="258" />
+              <property id="20" value="820" /><property id="21" value="258" />
               <property id="9" value="420" /><property id="10" value="50" />
             </properties>
           </label>
           <label id="661" model="171">
             <properties>
-              <property id="20" value="810" /><property id="21" value="320" />
+              <property id="20" value="820" /><property id="21" value="320" />
               <property id="9" value="420" /><property id="10" value="50" />
             </properties>
           </label>

@@ -43,12 +43,28 @@ uint64_t hsfz_mono_ms(void) {
     return (uint64_t)ts.tv_sec * 1000u + (uint64_t)(ts.tv_nsec / 1000000);  /* 32-bit /const: no 64-bit libcall */
 }
 
+/* The head unit's vsnprintf stops at the first non-ASCII byte of a format (car 2026-12-13 / 12-22: the Fehlerspeicher
+ * summary "Gepr\374ft: ..." came out as "Gepr" and the counts landed in the next line). So Latin-1 bytes of the
+ * format are swapped for \001 before formatting and put back afterwards, in order (arguments never hold \001). */
 void hsfz_emit(char *out, unsigned cap, unsigned *pos, const char *fmt, ...) {
+    char f2[256], hi[64];
+    unsigned nh = 0, i, start;
+    const char *use = fmt;
     if (!out || *pos + 1 >= cap) return;
+    if (strlen(fmt) < sizeof f2) {
+        for (i = 0; fmt[i]; ++i) {
+            unsigned char c = (unsigned char)fmt[i];
+            if (c >= 0x80u && nh < sizeof hi) { hi[nh++] = (char)c; f2[i] = '\001'; } else f2[i] = fmt[i];
+        }
+        f2[i] = 0;
+        if (nh) use = f2;
+    }
+    start = *pos;
     va_list ap; va_start(ap, fmt);
-    int k = vsnprintf(out + *pos, cap - *pos, fmt, ap);
+    int k = vsnprintf(out + *pos, cap - *pos, use, ap);
     va_end(ap);
     if (k > 0) { *pos += (unsigned)k; if (*pos >= cap) *pos = cap - 1; }
+    if (nh) { unsigned j = 0; for (i = start; i < *pos && j < nh; ++i) if (out[i] == '\001') out[i] = hi[j++]; }
 }
 
 /* ---- HSFZ core (verbatim from headlight_hsfz.c; run_ok()+100 ms poll cap) ---- */

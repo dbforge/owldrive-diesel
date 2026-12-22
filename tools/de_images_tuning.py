@@ -2,7 +2,7 @@
 """Motordiagnose (Tuning Owl) menu page, quiet look (approved canvas 2026-12-14).
 Header + row rules as ONE picture per group (600 x 370, tuning_layout_gen.py FRAME_H): 58000 / 58001 petrol with a
 Soll column, 58002 / 58003 diesel without it. Row names 58100-58113 (TR_* order, tuning_rows.h), 58114 empty row;
-180 x 44 px, light grey. usage: de_images_tuning.py --fonts DIR [--dump DIR]"""
+150 x 44 px, light grey. usage: de_images_tuning.py --fonts DIR [--dump DIR]"""
 from PIL import Image, ImageDraw
 from de_images_common import ImageZip, noto, fit_width, draw_tracked, dump_arg
 
@@ -10,7 +10,7 @@ W, H = 600, 370                     # GROUP_W x FRAME_H
 ROW0, DY = 76, 49                   # first row top inside the picture (ROW0_Y - HEADER_Y), row pitch
 TITLE = {58000: "Luft / Kraftstoff / Zündung", 58001: "Leistung / Zustand",
          58002: "Luft / Kraftstoff", 58003: "Leistung / Zustand"}
-CAPS = (("Ist", 206), ("Min", 306), ("Max", 406), ("Soll", 506))     # column left edges (tuning_layout_gen.py)
+CAPS = (("Ist", 162), ("Min", 274), ("Max", 386), ("Soll", 498))     # column left edges (tuning_layout_gen.py)
 NAMES = ("Ladedruck bar", "Ansaugluft °C", "Lambda", "Raildruck bar", "Zündwinkel °KW", "ZW-Rückn. °KW",
          "Drehmoment Nm", "Drehzahl 1/min", "Leistung PS", "Kühlmittel °C", "Öldruck bar", "Öltemp. °C",
          "Batterie V", "Klopfen max")
@@ -30,9 +30,9 @@ for num, title in TITLE.items():
         d.line((0, y, W - 1, y), fill=ROW_RULE)
     z.put(num, im)
 for i, name in enumerate(NAMES):
-    im = Image.new("RGBA", (180, 44), (0, 0, 0, 0))
-    draw_tracked(im, 2, 31, name, fit_width(name, 24, 176, 500), NAME_C)
+    im = Image.new("RGBA", (150, 44), (0, 0, 0, 0))
+    draw_tracked(im, 2, 31, name, fit_width(name, 24, 146, 500), NAME_C)
     z.put(58100 + i, im)
-z.put(58114, Image.new("RGBA", (180, 44), (0, 0, 0, 0)))
+z.put(58114, Image.new("RGBA", (150, 44), (0, 0, 0, 0)))
 z.drop(58011)
 z.save(dump_arg())

@@ -28,11 +28,11 @@ GROUP_W = 600
 # The plugin never sends more than 5 characters per cell (cellnum), 5 digits = ~105 px.
 # Quiet look 2026-12-14 (user-approved canvas): Ist / Min / Max next to the name, Soll LAST (the diesel engine unit
 # gives no targets, so that column stays empty there and the header picture without "Soll" is shown).
-C_NAME = (0, 180)
-C_TGT = (506, 94)       # ends at 600
-C_ACT = (206, 100)
-C_MIN = (306, 100)
-C_MAX = (406, 100)
+C_NAME = (0, 150)
+C_TGT = (498, 102)      # ends at 600
+C_ACT = (162, 112)
+C_MIN = (274, 112)
+C_MAX = (386, 112)
 COLS = (C_TGT, C_ACT, C_MIN, C_MAX)     # order = model order (c = 0 target, 1 actual, 2 min, 3 max)
 CAPTIONS = ("target", "actual", "min", "max")
 HEADER_Y, HEADER_H = 2, 70
@@ -45,6 +45,7 @@ FRAME_H = (ROW0_Y - HEADER_Y) + 6 * ROW_DY   # header + column separators in ONE
 NAME_H = 44
 BTN_Y, BTN_H = 388, 50
 
+PAD = "\u00a0\u00a0"      # BMW's button draws its text flush left (car photos 2026-12-22): two no-break spaces as padding
 IMG_HEADER = (58000, 58001)            # petrol (with Soll); diesel 58002 / 58003 (libTuningOwl.cpp switches)
 IMG_SEP, IMG_DIV, IMG_NAME0 = 58010, 58011, 58100
 DEFAULT_ROWS = list(range(12))          # TR_* indices, see tuning_rows.h
@@ -102,16 +103,17 @@ def build():
             text_models.append(m)
     # "Reset Min/Max" FIRST: it is the default focus. A focused button that jumps to another page makes the HMI
     # slide a PREVIEW of that page over the right half (seen in the emulator 2026-11-30), a plain action does not.
-    # three equal buttons (approved design); the knock page (petrol only) is reached from the probe page
-    for i, (txt, act) in enumerate((("Min/Max löschen", 23), ("Steuergeräte-Abfrage", 27), ("Zeilen anpassen", 30))):
-        p.button(700 + i, 60 + i * 400, BTN_Y, 360, BTN_H, txt, act)
+    # 2026-12-22 (car photos): a focused button that opens another page makes the iDrive slide a preview of that page
+    # over the right half, here over the table. So only "Min/Max loeschen" stays on the page; the two sub-pages are
+    # in the options menu (BMW's place for secondary functions). The knock page (petrol) is on the probe page.
+    p.button(700, 20, BTN_Y, 400, BTN_H, PAD + "Min/Max löschen", 23)
     # button ids live in 700.. : a button id equal to an action id (30) made the HMI drop that button (emulator).
     p100 = p.body()
 
     # ---------------- page 101: knock / misfire ----------------
     p = Page()
     p.label(600, 40, 4, 880, 50, model=69); text_models.append(69)
-    p.button(710, 950, 2, 290, BTN_H, "Min/Max löschen", 23)
+    p.button(710, 950, 2, 290, BTN_H, PAD + "Min/Max löschen", 23)
     for i in range(6):
         y = 66 + i * 62
         p.label(610 + i, 40, y, 740, 50, model=70 + i); text_models.append(70 + i)
@@ -121,8 +123,8 @@ def build():
     # ---------------- page 102: DID probe ----------------
     p = Page()
     # controls on the left as a list, result on the right (like Fehlerspeicher / xDrive-Status)
-    for i, (txt, act) in enumerate((("Abfragen", 26), ("Zurück", 28), ("Weiter", 29), ("Klopfen (Benziner)", 24))):
-        p.button(711 + i, 30, 6 + i * 62, 300, 54, txt, act)
+    for i, (txt, act) in enumerate((("Abfragen", 26), ("Zurück", 28), ("Weiter", 29), ("Klopfen", 24))):
+        p.button(711 + i, 30, 6 + i * 62, 300, 54, PAD + txt, act)
     p.label(630, 30, 390, 300, 50, text="Nur lesen")
     p.label(631, 370, 6, 880, 440, model=95); text_models.append(95)
     p102 = p.body()
@@ -131,10 +133,10 @@ def build():
     p = Page()
     for i, (txt, act) in enumerate((("Nächste Zeile", 60), ("Vorherige Zeile", 61), ("Wert ändern", 62),
                                     ("Nach oben", 63), ("Nach unten", 64), ("Standard", 65))):
-        p.button(720 + i, 30, 6 + i * 62, 300, 54, txt, act)
+        p.button(720 + i, 30, 6 + i * 62, 330, 54, PAD + txt, act)
     p.label(640, 30, 390, 1200, 50, model=159); text_models.append(159)
     for r in range(12):
-        x = 370 if r < 6 else 810
+        x = 390 if r < 6 else 820
         p.label(650 + r, x, 10 + (r % 6) * 62, 420, 50, model=160 + r); text_models.append(160 + r)
     p103 = p.body()
 
@@ -169,6 +171,10 @@ def build():
     </models>
     <hmiStates>
       <hmiState id="100" text="Motordiagnose">
+        <optionComponents>
+          <button id="730" action="27" text="Steuergeräte-Abfrage" />
+          <button id="731" action="30" text="Zeilen anpassen" />
+        </optionComponents>
         <components>
 %s
         </components>

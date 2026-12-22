@@ -115,8 +115,8 @@ def main():
         ("clean EGS hidden",   "Getriebe (EGS)" not in out.split("Steuergeräte-Kennung")[0] and ": 0 Fehler" not in out),
         ("silent ECUs hidden", "read refused" not in out and "no response" not in out),
         ("summary line",   out.startswith("Geprüft:  8 SG,  1 mit Fehlern,")),   # the seven that answer + the one that refuses; absent units are not counted on a first scan
-        ("summary adds up", (lambda m: m is not None and int(m.group(1)) == 6 and int(m.group(2)) == 1)(
-            re.search(r"Fehlern, +(\d+) fehlerfrei, +(\d+) ohne Antwort", out))),
+        ("summary adds up", (lambda m: m is not None and int(m.group(1)) == 1)(
+            re.search(r"Fehlern, +(\d+) ohne Antwort", out))),
         ("a unit that refuses the read counts as fitted (no answer), absent ones do not", " 1 ohne Antwort" in out),
         ("first-scan note", "erster Test: verbaute Steuergeräte ermittelt" in out),
         ("readiness",      "Bereitschaft: MIL aus" in out and "bereit 4/5" in out),

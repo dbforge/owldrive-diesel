@@ -13,10 +13,10 @@ for n in (59991, 60000, 60001):
     z.drop(n)
 im = Image.new("RGBA", (2, 440), RULE)
 z.put(60010, im)
-im = Image.new("RGBA", (770, 210), (0, 0, 0, 0))
-d = ImageDraw.Draw(im)
+im = Image.new("RGBA", (770, 216), (0, 0, 0, 0))     # a rule 50 px below each row's top (car 2026-12-22: at 45 it
+d = ImageDraw.Draw(im)                                 # crossed the text)
 for k in range(4):
-    y = 51 + 52 * k
+    y = 56 + 52 * k
     d.line((0, y, 769, y), fill=RULE)
 z.put(60011, im)
 for k in range(51):
