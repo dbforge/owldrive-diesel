@@ -22,7 +22,7 @@ for num, title in TITLE.items():
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     draw_tracked(im, 2, 30, title, noto(26, 500), TITLE_C)
-    for text, x in CAPS if num < 58002 else CAPS[:3]:
+    for text, x in CAPS if num != 58003 else CAPS[:3]:   # diesel: Soll only for the boost target (left group)
         draw_tracked(im, x + 2, 64, text, noto(21, 400), CAP_C)
     d.rectangle((0, ROW0 - 4, W - 1, ROW0 - 3), fill=RULE)
     for k in range(1, 7):

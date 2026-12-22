@@ -85,7 +85,8 @@ int hsfz_engine_known(void);     /* 1 once hsfz_engine_diesel() has decided (ide
 int hsfz_read_charge_hpa(int fd, unsigned ecu);
 /* B57 DDE manufacturer values (only on the DDE identified as 0F 1F E8; 0 elsewhere). Bit 0: *torque_Nm (engine torque,
  * Nm), bit 1: *lambda_x1000 (lambda x 1000, 16000 = overrun / no combustion). Read-only (service 22). */
-unsigned hsfz_dde_read(int fd, int *torque_Nm, int *lambda_x1000, int *oilp_mbar);   /* bits 1 torque, 2 lambda, 4 oil pressure */
+unsigned hsfz_dde_read(int fd, int *torque_Nm, int *lambda_x1000, int *oilp_mbar, int *boost_tgt_hpa);   /* bits 1 torque, 2 lambda, 4 oil pressure, 8 boost target (hPa abs) */
+int hsfz_egs_gear(int fd);         /* B57 car: gear 1..8, 0 = standing / N / P, -1 = none (EGS 22 DA2E) */
 int hsfz_egs_atf_dC(int fd);       /* B57 car: gearbox oil temperature (EGS 22 DA12), deci-degC, -1000 = none */
 int hsfz_dde_known(void);   /* 1 = the engine unit is that B57 DDE (its manufacturer values above are known) */
 

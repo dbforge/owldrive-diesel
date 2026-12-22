@@ -575,28 +575,41 @@ int hsfz_read_charge_hpa(int fd, unsigned ecu) {
  *   22 42B9 u16 mbar     oil pressure (gauge): warm 1.5 bar idle / 1.7 bar at 2500 rpm, cold ~2.5 bar, 0 with the
  *                        engine off; matches a BimmerLink log of the same car (2026-12-22: actual 1.44-1.75 bar, target
  *                        1.52 / 1.68 bar). Found in the cold-start log of 2026-12-22.
+ *   22 42C8 u16          boost target, raw * 45777 / 500000 = hPa absolute: equal to the actual boost on the plateau of
+ *                        a full-load pull (test drive 2026-12-22: 4153 / 4153 hPa at 2840 rpm), leads it on tip-in.
  * One request for all (the unit takes several identifiers at once); singles if that is refused. */
 static int s_dde_group_off;
 int hsfz_dde_known(void) { return s_dme_index == 0x0F1FE8u; }
-unsigned hsfz_dde_read(int fd, int *torque_Nm, int *lambda_x1000, int *oilp_mbar) {
-    static const hsfz_item it[3] = { {0x48A5, 2}, {0x4AF4, 2}, {0x42B9, 2} };
-    unsigned char v[12], b[8]; unsigned m = 0, refused = 0, k;
+unsigned hsfz_dde_read(int fd, int *torque_Nm, int *lambda_x1000, int *oilp_mbar, int *boost_tgt_hpa) {
+    static const hsfz_item it[4] = { {0x48A5, 2}, {0x4AF4, 2}, {0x42B9, 2}, {0x42C8, 2} };
+    unsigned char v[16], b[8]; unsigned m = 0, refused = 0, k;
     if (!hsfz_dde_known()) return 0;
     if (!s_dde_group_off) {
-        m = hsfz_read_group(fd, 0x12, 0, it, 3, v, &refused);
+        m = hsfz_read_group(fd, 0x12, 0, it, 4, v, &refused);
         if (refused) { s_dde_group_off = 1; m = 0; }
     }
-    if (s_dde_group_off) for (k = 0; k < 3u; ++k)
+    if (s_dde_group_off) for (k = 0; k < 4u; ++k)
         if (hsfz_read_did(fd, 0x12, it[k].id, b, sizeof b) >= 2) { memcpy(v + 4 * k, b, 2); m |= 1u << k; }
     if (m & 1u) { int t = (int)((((unsigned)v[0] << 8) | v[1]) * 7500u / 65535u) - 2500; *torque_Nm = t < 0 ? 0 : t; }
     if (m & 2u) *lambda_x1000 = (int)(((unsigned)v[4] << 8) | v[5]);
     if ((m & 4u) && oilp_mbar) *oilp_mbar = (int)(((unsigned)v[8] << 8) | v[9]);
+    if ((m & 8u) && boost_tgt_hpa) *boost_tgt_hpa = (int)((((unsigned)v[12] << 8) | v[13]) * 45777u / 500000u);
     return m;
 }
 
 /* Gearbox oil temperature of the 8HP in the M550d: EGS 0x18, 22 DA12 u16, raw - 48 degC (cold start 2026-12-22: 9 degC
  * with the coolant at 9 degC, then a steady rise to 60 degC in 30 minutes; lead from FreZZZeR/nbtevo-diag). Deci-degC,
  * or -1000 when not answered. Only on the B57 car (other gearboxes answer D9D0, see trackdeck_data.c). */
+/* Gear of the 8HP in the M550d: EGS 0x18, 22 DA2E byte 0 (test drive 2026-12-22, from km/h per 1000 rpm in all
+ * gears): 03..09 = 1st..7th, 0x10 = 8th, 00 = standing / N / P. Returns 1..8, 0 = none engaged or standing,
+ * -1 = not answered. Only on the B57 car. */
+int hsfz_egs_gear(int fd) {
+    unsigned char b[8];
+    if (!hsfz_dde_known() || hsfz_read_did(fd, 0x18, 0xDA2E, b, sizeof b) < 1) return -1;
+    if (b[0] >= 3u && b[0] <= 9u) return (int)b[0] - 2;
+    return b[0] == 0x10u ? 8 : 0;
+}
+
 int hsfz_egs_atf_dC(int fd) {
     unsigned char b[8];
     if (!hsfz_dde_known() || hsfz_read_did(fd, 0x18, 0xDA12, b, sizeof b) < 2) return -1000;

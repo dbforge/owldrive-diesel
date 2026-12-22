@@ -283,7 +283,8 @@ class TuningOwl : public bmw::PluginApp {
                 de_row(idx, &f, &w);
                 cell[0][0] = cell[1][0] = cell[2][0] = cell[3][0] = 0;
                 if (w.show) {
-                    if (w.hasT && diesel_ != 1) { if (w.tgtOk) cellnum(cell[0], sizeof cell[0], w.tgt, w.scale); else strcpy(cell[0], "--"); }
+                    if (w.hasT && (diesel_ != 1 || slot_[r] == TR_BOOST)) {   /* diesel: only the boost target is known (22 42C8) */
+                        if (w.tgtOk) cellnum(cell[0], sizeof cell[0], w.tgt, w.scale); else strcpy(cell[0], "--"); }
                     if (w.actOk) cellnum(cell[1], sizeof cell[1], w.act, w.scale); else strcpy(cell[1], "--");
                     if (w.seen) { cellnum(cell[2], sizeof cell[2], w.lo, w.scale); cellnum(cell[3], sizeof cell[3], w.hi, w.scale); }
                     /* CDS cable-free fallback: override the ACTUAL cell when the gateway value is stale */

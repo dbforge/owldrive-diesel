@@ -64,7 +64,7 @@ def g_circle(size=380, ss=4):
         d.ellipse([c - (r + w / 2.0) * ss, c - (r + w / 2.0) * ss, c + (r + w / 2.0) * ss, c + (r + w / 2.0) * ss], outline=col, width=int(w * ss))
     d.rectangle([c - 1 * ss, 26 * ss, c + 1 * ss, 354 * ss], fill=DARK)          # cross
     d.rectangle([20 * ss, c - 1 * ss, 360 * ss, c + 1 * ss], fill=DARK)
-    ring(148.5, 3, INK); ring(98.5, 3.5, INK); ring(57, 6, GREY)
+    ring(148.5, 3, INK); ring(98.5, 3.5, INK); ring(49.5, 5, GREY)   # 0,9 / 0,6 / 0,3 g (150 px = 0,9 g)
     R, W = 168, 8                                                                 # side arcs, +-25 degrees
     box = [c - (R + W / 2.0) * ss, c - (R + W / 2.0) * ss, c + (R + W / 2.0) * ss, c + (R + W / 2.0) * ss]
     d.arc(box, -25, 25, fill=GREY, width=W * ss); d.arc(box, 155, 205, fill=GREY, width=W * ss)
@@ -72,6 +72,7 @@ def g_circle(size=380, ss=4):
     t = ImageDraw.Draw(im); f = font(17)
     t.text((299, 60), "0,9 g", font=f, fill=INK)                                  # outer ring meets 45 deg at (295, 85)
     t.text((262, 99), "0,6 g", font=f, fill=INK)                                  # middle ring meets 45 deg at (260, 120)
+    t.text((228, 135), "0,3 g", font=f, fill=INK)                                 # inner ring meets 45 deg at (225, 155)
     return im
 
 def comma(im):

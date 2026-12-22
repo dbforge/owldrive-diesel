@@ -205,7 +205,7 @@ int trackdeck_poll_run(const char *host, unsigned port, track_frame *frame,
             /* B57 DDE: lambda from 22 4AF4 every tick, rail pressure from 01 6D (actual A, 10 kPa) every other tick */
             if (b57) {
                 int tq = 0, lam = 0, op = 0;
-                unsigned k = hsfz_dde_read(fd, &tq, &lam, &op);
+                unsigned k = hsfz_dde_read(fd, &tq, &lam, &op, 0);
                 if (k & 2u) {
                     got = 1; L.afr_x100 = lam * 147 / 100;          /* lambda x1000 -> AFR x100 (lambda * 14.7) */
                     last_ms[TD_AFR] = now; mm_update(&L.mm[TD_AFR], td_val(&L, TD_AFR));

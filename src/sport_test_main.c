@@ -28,8 +28,8 @@ int main(int argc, char **argv) {
     sleep(secs);
     run = 0; pthread_join(t, 0);
     printf("connected=%d valid=%u grouped=%d boost_cpsi=%d oilt_C=%d torque_Nm=%d rpm=%u hp=%d speed_kph=%d "
-           "long_mg=%d lat_mg=%d boost_peak=%d torque_peak=%d hp_peak=%d oilt_peak=%d g_peak=%d\n",
+           "long_mg=%d lat_mg=%d boost_peak=%d torque_peak=%d hp_peak=%d oilt_peak=%d g_peak=%d gear=%d\n",
            F.connected, F.valid, F.grouped, F.boost_cpsi, F.oilt_C, F.torque_Nm, F.rpm, F.hp, F.speed_kph,
-           F.long_mg, F.lat_mg, F.boost_peak_cpsi, F.torque_peak_Nm, F.hp_peak, F.oilt_peak_C, F.g_peak_mg);
+           F.long_mg, F.lat_mg, F.boost_peak_cpsi, F.torque_peak_Nm, F.hp_peak, F.oilt_peak_C, F.g_peak_mg, F.gear);
     return 0;
 }

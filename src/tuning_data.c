@@ -120,7 +120,9 @@ static int diesel_round(int fd, tuning_frame *L, uint64_t *last_ms, uint64_t now
     n = hsfz_read_charge_hpa(fd, DME);
     if (n >= 0) { L->boost_act_hpa = n; mm_update(&L->mm[MM_BOOST], n); last_ms[TS_4205] = now; any = 1; }
     { int op = 0; static unsigned atf_turn;
-      k = hsfz_dde_read(fd, &tq, &lam, &op);
+      int bt = 0;
+      k = hsfz_dde_read(fd, &tq, &lam, &op, &bt);
+      if (k & 8u) { L->boost_tgt_hpa = bt; last_ms[TS_4AB0] = now; any = 1; }   /* boost target 22 42C8 (slot of the MG1 target) */
       if (k & 4u) { L->oilp_act_cbar = op / 10; mm_update(&L->mm[MM_OILP], L->oilp_act_cbar); last_ms[TS_DOIL] = now; any = 1; }
       if ((atf_turn++ & 7u) == 0u) {               /* gearbox oil every 8th round: it changes slowly */
           int t = hsfz_egs_atf_dC(fd);

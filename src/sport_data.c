@@ -34,6 +34,45 @@ unsigned sport_step_oil(int degC)   { return clamp_step(((degC - 50) * 2 + 2) / 
 unsigned sport_step_torque(int nm)  { return clamp_step((nm + 10) / 20, 0); }             /* 800 / 40 = 20        */
 unsigned sport_step_hp(int hp)      { return clamp_step((hp + 10) / 20, 0); }
 unsigned sport_step_scaled(int v, int hi) { if (hi <= 0 || v <= 0) return 0u; return clamp_step((v * SPORT_STEPS + hi / 2) / hi, 0); }
+/* "key": -1.234 -> -1234 (thousandths), integer only; 0 = not found */
+static int cds_milli(const char *json, const char *key, int *out) {
+    const char *p = strstr(json, key); int neg = 0, v = 0, frac = 0, nd = 0;
+    if (!p) return 0;
+    p += strlen(key);
+    while (*p == '"' || *p == ':' || *p == ' ') ++p;
+    if (*p == '-') { neg = 1; ++p; }
+    if (*p < '0' || *p > '9') return 0;
+    while (*p >= '0' && *p <= '9') { if (v < 100000) v = v * 10 + (*p - '0'); ++p; }
+    if (*p == '.') { ++p; while (*p >= '0' && *p <= '9') { if (nd < 3) { frac = frac * 10 + (*p - '0'); ++nd; } ++p; } }
+    while (nd < 3) { frac *= 10; ++nd; }
+    v = v * 1000 + frac;
+    *out = neg ? -v : v;
+    return 1;
+}
+int sport_cds_accel(const char *json, int *lat_mg, int *lon_mg) {
+    int la, lo;
+    if (!json || !cds_milli(json, "lateral", &la) || !cds_milli(json, "longitudinal", &lo)) return 0;
+    *lat_mg = (la * 1000 + (la < 0 ? -4903 : 4903)) / 9807;   /* m/s^2 x1000 -> milli-g, rounded (g = 9.807 m/s^2) */
+    *lon_mg = (lo * 1000 + (lo < 0 ? -4903 : 4903)) / 9807;
+    return 1;
+}
+unsigned sport_g2_index(int lat_mg, int lon_mg) {
+    const int half = SPORT_G2_N / 2, per = 900 / (SPORT_G2_N / 2);       /* 75 milli-g per picture step */
+    int x = lat_mg, y = lon_mg, r2 = x * x + y * y, row, col;           /* left turn (+lateral) -> dot to the right */
+    if (r2 > 900 * 900) {                                               /* onto the outer ring, direction kept */
+        int lo = 0, hi = 1 << 15;                                       /* integer square root of r2 */
+        while (lo < hi) { int m = (lo + hi + 1) / 2; if (m * m <= r2) lo = m; else hi = m - 1; }
+        x = x * 900 / lo; y = y * 900 / lo;
+    }
+    col = half + (x >= 0 ? (x + per / 2) / per : -((-x + per / 2) / per));
+    row = half + (y >= 0 ? (y + per / 2) / per : -((-y + per / 2) / per));
+    if (col < 0) col = 0;
+    if (col > SPORT_G2_N - 1) col = SPORT_G2_N - 1;
+    if (row < 0) row = 0;
+    if (row > SPORT_G2_N - 1) row = SPORT_G2_N - 1;
+    return (unsigned)(row * SPORT_G2_N + col);
+}
+
 unsigned sport_step_g(int mg)       { int n = mg + 900; if (n < 0) n = 0; return clamp_step((n + 22) / 45, 0); }  /* 1800/40 = 45 */
 
 int sport_poll_run(const char *host, unsigned port, sport_frame *frame,
@@ -84,10 +123,13 @@ int sport_poll_run(const char *host, unsigned port, sport_frame *frame,
                 L.grouped = (!dde && got == (1u << DG_N) - 1u && rounds && !s_group_off && !grp_fail) ? 1 : 0;
                 if (got & 1u) { L.rpm = u16(v, 0) >> 2; last_ms[SP_RPM] = now; any = 1; rpm_fresh = 1; }
                 if ((got & 2u) && ref_nm) { L.torque_Nm = ((int)v[4] - 125) * ref_nm / 100; last_ms[SP_TORQUE] = now; any = 1; tq_fresh = 1; }
-                if (dde && (hsfz_dde_read(fd, &tq, &lam, 0) & 1u)) { L.torque_Nm = tq; last_ms[SP_TORQUE] = now; any = 1; tq_fresh = 1; }
+                if (dde && (hsfz_dde_read(fd, &tq, &lam, 0, 0) & 1u)) { L.torque_Nm = tq; last_ms[SP_TORQUE] = now; any = 1; tq_fresh = 1; }
                 if (got & 4u) { L.oilt_C = (int)v[8] - 40; last_ms[SP_OILT] = now; any = 1; }
                 n = hsfz_read_charge_hpa(fd, DME);
                 if (n >= 0) { abs_hpa = n; have_abs = 1; last_ms[SP_BOOST] = now; any = 1; }
+                if (dde && (rounds & 1u)) {             /* gear every second round (EGS 22 DA2E) */
+                    int g = hsfz_egs_gear(fd);
+                    if (g >= 0) { L.gear = g; last_ms[SP_GEAR] = now; any = 1; } }
                 g_direct = 0; ++rounds;
             } else {
             n = hsfz_read_did(fd, DME, 0x4000, b, sizeof b);            /* omnibus block: rpm at offset 6 */
@@ -164,7 +206,7 @@ int sport_poll_run(const char *host, unsigned port, sport_frame *frame,
             frame->boost_cpsi = L.boost_cpsi; frame->oilt_C = L.oilt_C; frame->torque_Nm = L.torque_Nm;
             frame->rpm = L.rpm; frame->hp = L.hp; frame->speed_kph = L.speed_kph; frame->long_mg = L.long_mg; frame->lat_mg = L.lat_mg;
             frame->boost_peak_cpsi = L.boost_peak_cpsi; frame->torque_peak_Nm = L.torque_peak_Nm;
-            frame->hp_peak = L.hp_peak; frame->oilt_peak_C = L.oilt_peak_C; frame->g_peak_mg = L.g_peak_mg; frame->grouped = L.grouped;
+            frame->hp_peak = L.hp_peak; frame->oilt_peak_C = L.oilt_peak_C; frame->g_peak_mg = L.g_peak_mg; frame->grouped = L.grouped; frame->gear = L.gear;
             frame->seq++;
 
             if (gw_session_pinged(&S)) { yielded = 1; break; }

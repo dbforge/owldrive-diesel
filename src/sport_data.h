@@ -19,7 +19,7 @@
 extern "C" {
 #endif
 
-enum { SP_BOOST, SP_OILT, SP_TORQUE, SP_RPM, SP_SPEED, SP_BARO, SP_LAT, SP_N };   /* bit i of valid = value i fresh */
+enum { SP_BOOST, SP_OILT, SP_TORQUE, SP_RPM, SP_SPEED, SP_BARO, SP_LAT, SP_GEAR, SP_N };   /* bit i of valid = value i fresh */
 
 typedef struct {
     volatile unsigned seq;      /* odd = write in progress */
@@ -35,6 +35,7 @@ typedef struct {
     int lat_mg;                 /* lateral acceleration, milli-g (DME 22 4812; sign CAR-VERIFY); valid bit SP_LAT */
     int boost_peak_cpsi, torque_peak_Nm, hp_peak, oilt_peak_C, g_peak_mg;   /* session peaks */
     int grouped;                /* 1 = the five plain values came in one request this round */
+    int gear;                   /* B57: 1..8, 0 = standing / N / P (EGS 22 DA2E); valid bit SP_GEAR */
 } sport_frame;
 
 int sport_poll_run(const char *host, unsigned port, sport_frame *frame,
@@ -49,6 +50,16 @@ unsigned sport_step_torque(int nm);      /* 0..800 Nm   */
 unsigned sport_step_hp(int hp);          /* 0..800 hp   */
 unsigned sport_step_scaled(int v, int hi);  /* 0..hi on any scale (hi > 0) */
 unsigned sport_step_g(int mg);           /* -900..+900 milli-g -> 0..40 (20 = centre) */
+
+/* g circle in two directions (2026-12-22). The car data service sends "driving.acceleration" as
+ * {"acceleration":{"lateral":-0.00,"longitudinal":0.00}} (key names seen on the car; unit assumed m/s^2, ISO axes:
+ * longitudinal + = speeding up, lateral + = to the left). sport_cds_accel reads both into milli-g (integer only);
+ * returns 1 when both were found. sport_g2_index gives the dot picture 0..SPORT_G2_N^2-1 (row * N + col, centre
+ * row/col 12): the dot moves the way the body is pushed, down when speeding up, right in a left turn; the vector is
+ * limited to 900 milli-g (the outer ring). */
+enum { SPORT_G2_N = 25 };
+int sport_cds_accel(const char *json, int *lat_mg, int *lon_mg);
+unsigned sport_g2_index(int lat_mg, int lon_mg);
 
 /* Hold of a shown value, like the OEM sport displays: after a pull the value stays at its top for a moment, then
  * falls to the live value (car wish 2026-12-14: torque went straight back to 0 Nm on lifting off). One call per

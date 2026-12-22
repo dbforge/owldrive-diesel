@@ -10,7 +10,7 @@
     </actions>
     <models>
       <imageIdModel id="84" imageId="62310" />
-      <imageIdModel id="68" imageId="62220" />
+      <imageIdModel id="68" imageId="63312" />
       <imageIdModel id="80" imageId="62300" />
       <imageIdModel id="70" imageId="62400" />
       <imageIdModel id="60" imageId="62000" />
@@ -40,7 +40,7 @@
             <properties><property id="20" value="466" /><property id="21" value="38" /><property id="9" value="380" /><property id="10" value="380" /><property id="3" value="true" /></properties>
           </image>
           <image id="368" model="68">
-            <properties><property id="20" value="643" /><property id="21" value="65" /><property id="9" value="26" /><property id="10" value="326" /><property id="3" value="true" /></properties>
+            <properties><property id="20" value="493" /><property id="21" value="65" /><property id="9" value="326" /><property id="10" value="326" /><property id="3" value="true" /></properties>
           </image>
           <image id="380" model="80">
             <properties><property id="20" value="36" /><property id="21" value="86" /><property id="9" value="400" /><property id="10" value="84" /><property id="3" value="true" /></properties>

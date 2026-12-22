@@ -117,7 +117,7 @@ int xdrive_live_run(const char *host, unsigned port, xdrive_frame *frame, volati
              * B57 DDE (refuses 01 62 / 63, car 2026-12-13): its own torque value 22 48A5 (hsfz_dde_read). */
             if (hsfz_dde_known()) {
               int tq = 0, lam = 0;
-              if (hsfz_dde_read(fd, &tq, &lam, 0) & 1u) { eng = tq; valid |= 32u; } }
+              if (hsfz_dde_read(fd, &tq, &lam, 0, 0) & 1u) { eng = tq; valid |= 32u; } }
             else if (hsfz_engine_diesel()) {
               const unsigned char q[] = {0x01,0x62}, a[] = {0x41,0x62}, qr[] = {0x01,0x63}, ar[] = {0x41,0x63};
               int n;

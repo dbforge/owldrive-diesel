@@ -45,12 +45,14 @@ B57_F150 = bytes([0x0F, 0x1F, 0xE8])                       # identification of t
 B57_MISSING = (0x51, 0x5C, 0x62, 0x63, 0x0B, 0x87, 0x23, 0x34)   # refused by it (7F 01 12)
 B57_DID = {0x48A5: (28836).to_bytes(2, "big"),  # engine torque 800 Nm (raw * 7500 / 65535 - 2500)
            0x4AF4: (1090).to_bytes(2, "big"),             # lambda 1.090 (0.001)
-           0x42B9: (1650).to_bytes(2, "big")}             # oil pressure 1.65 bar (mbar)
+           0x42B9: (1650).to_bytes(2, "big"),             # oil pressure 1.65 bar (mbar)
+           0x42C8: (27306).to_bytes(2, "big")}            # boost target 2500 hPa abs (raw * 45777 / 500000)
 OTHER = {                                                  # (unit, identifier) -> payload, units other than the engine
     (0x29, 0xDBE1): bytes([1]),                            # DSC: xDrive mode
     (0x19, 0xDB32): (800).to_bytes(2, "big"),              # transfer case: 200 Nm to the front axle
     (0x18, 0xDA2A): (2000).to_bytes(2, "big") * 2,         # gearbox: input 2000 rpm, output 2000 rpm -> 6th gear
     (0x18, 0xDA12): (128).to_bytes(2, "big"),              # gearbox oil 80 degC (raw - 48)
+    (0x18, 0xDA2E): bytes([0x06, 0x04]),                   # gear: 4th (03..09 = 1st..7th)
 }
 
 
@@ -193,6 +195,8 @@ def main():
             (u.get("valid", 0) >> b) & 1 for b in (0, 1, 20))),
         ("tuning B57: no MG1 identifiers asked; oil pressure 1.65 bar from 22 42B9", u["_mg1"] == 0
             and u.get("oilp_act_cbar") == 165),
+        ("tuning B57: boost target from 22 42C8", u.get("boost_tgt_hpa") == 2499 and (u.get("valid", 0) >> 2) & 1 == 1),
+        ("sport B57: gear 4 from EGS 22 DA2E", k.get("gear") == 4 and (k.get("valid", 0) >> 7) & 1 == 1),
         ("track B57: oil pressure 22 42B9, gearbox oil EGS 22 DA12", tb.get("oilp_cbar") == 165
             and tb.get("trans_dC") == 800),
         ("track: values decode", t.get("connected") == 1 and t.get("boost_cpsi") == 2175 and t.get("oilt_dC") == 900

@@ -27,7 +27,7 @@ const unsigned kDataUpdateMessage = 0x40000003u;
 const unsigned kGatewayPort = 6801u;
 const unsigned kUiPeriodMs = 150u;
 const char kGatewayFile[] = "/var/opt/hmi/data/ID5/Plugins/SportOwl/gateway-ip.txt";
-const unsigned kFill0 = 62000u, kPeak0 = 62100u, kDot0 = 62200u, kHold0 = 62400u;   /* hold: see-through white */
+const unsigned kFill0 = 62000u, kPeak0 = 62100u, kDot2D0 = 63000u, kHold0 = 62400u;   /* dot: 63000 + row*25 + col (tools/de_images_gdot.py) */   /* hold: see-through white */
 const unsigned kGraceFrames = 20u;   /* keep the last values ~3 s while the link reconnects (no "Verbinde..." blink) */
 
 struct PollCtx {
@@ -62,7 +62,9 @@ class SportOwl : public bmw::PluginApp {
     unsigned char scale_[3];                 /* bar size steps: boost, torque, power (grow with the car, scales.prefs) */
     unsigned scaleImg_[3];                   /* last scale picture sent for models 80, 82, 83 */
     char txt_[6][64];                        /* last text sent per text model 50..55 */
-    char cdsRaw_[48];                        /* raw "driving.acceleration" payload (diagnostic only) */
+    char cdsRaw_[160];                       /* raw "driving.acceleration" payload (48 bytes cut off "longitudinal") */
+    int cdsLat_, cdsLon_, gPeak_;            /* car data service acceleration, milli-g; top of the shown total */
+    unsigned cdsAccAge_;                     /* frames since the last acceleration update (fresh while < 8, ~1 s) */
     char cdsTq_[48];                         /* raw "engine.torque" payload (CDS test 2026-12-14, diagnostic only) */
     bool cdsSub_;
     /* Oil temperature from the car's own data service (CDS "engine.temperature"), for engine units that do not
@@ -104,22 +106,9 @@ class SportOwl : public bmw::PluginApp {
         cdsext::u16_to_ascii(cdsext::u16data(v), cdsTq_, sizeof cdsTq_);
         return true;
     }
-    /* First number after "key" in a CDS JSON text, copied as it stands (no float maths): "-" = nothing received yet,
-     * "?" = key missing (then the start of the raw text is shown instead, so its format can be read off a photo). */
-    static void cdsNum(const char *json, const char *key, char *out, unsigned cap) {
-        const char *p;
-        unsigned n = 0;
-        if (!json[0]) { snprintf(out, cap, "-"); return; }
-        p = strstr(json, key);
-        if (!p) { snprintf(out, cap, "?%.12s", json); return; }
-        p += strlen(key);
-        while (*p && !(*p == '-' || (*p >= '0' && *p <= '9'))) ++p;
-        while (*p && n + 1u < cap && n < 8u && (*p == '-' || *p == '.' || (*p >= '0' && *p <= '9'))) out[n++] = *p++;
-        out[n] = 0;
-        if (!n) snprintf(out, cap, "?%.12s", json);
-    }
     bool onCdsAccel(const bmw::BasicString<unsigned short> &v) {
         cdsext::u16_to_ascii(cdsext::u16data(v), cdsRaw_, sizeof cdsRaw_);
+        if (sport_cds_accel(cdsRaw_, &cdsLat_, &cdsLon_)) cdsAccAge_ = 0;
         return true;
     }
     bool onCdsTemp(const bmw::BasicString<unsigned short> &v) {
@@ -231,28 +220,27 @@ class SportOwl : public bmw::PluginApp {
         image(7u, kPeak0 + sport_step_scaled(psPeak, hiPs));
         if (ok) snprintf(b, sizeof b, "Leistung %d PS", psHeld); else strcpy(b, "Leistung --");
         text(3u, b);
-        /* g-meter (up = accelerating) */
-        ok = f.connected && (f.valid & (1u << SP_SPEED));
-        image(8u, kDot0 + (ok ? sport_step_g(-f.long_mg) : (unsigned)SPORT_STEPS / 2u));   /* dot moves against the acceleration (car test 2026-12-05) */
-        if (ok) { int v = f.long_mg, a = v < 0 ? -v : v, p = f.g_peak_mg;
-                  snprintf(b, sizeof b, "%s%d,%02d g  |  Max. %d,%02d g", v < 0 ? "-" : "", a / 1000, (a / 10) % 100, p / 1000, (p / 10) % 100); }
-        else strcpy(b, "-- g");
-        text(4u, b);
-        /* status line stays empty: no "Verbinde..." (car wish 2026-12-14; the OEM displays show no link state) */
-        {   /* CDS test (2026-12-14): car-data torque and acceleration as they arrive, next to our own values */
-            char t[12], la[12], lo[16], s[64];
-            cdsNum(cdsTq_, "torque", t, sizeof t);
-            cdsNum(cdsRaw_, "lateral", la, sizeof la);
-            {   /* the key after "lateral" is unknown: show the 14 characters that follow its value */
-                const char *p = strstr(cdsRaw_, "lateral"); unsigned n = 0;
-                if (p) { p += 7; while (*p && *p != ',' && *p != '}') ++p; }
-                else p = cdsRaw_;
-                while (p && *p && n + 1u < sizeof lo && n < 14u) lo[n++] = *p++;
-                lo[n] = 0;
-            }
-            snprintf(s, sizeof s, "M %s q %s %s", t, la, lo);
-            text(5u, s);
+        /* g circle (2026-12-22): lateral and longitudinal from the car data service, the dot moves the way the body is
+         * pushed (down when speeding up, right in a left turn). Without it: longitudinal from the speed change only. */
+        {   const bool cds = cdsAccAge_ < 8u;
+            int lat = 0, lon = 0;
+            if (cdsAccAge_ < 1000u) ++cdsAccAge_;
+            ok = cds || (f.connected && (f.valid & (1u << SP_SPEED)));
+            if (cds) { lat = cdsLat_; lon = cdsLon_; } else if (ok) lon = f.long_mg;
+            image(8u, kDot2D0 + sport_g2_index(lat, lon));
+            if (ok) {
+                int al = lat < 0 ? -lat : lat, ao = lon < 0 ? -lon : lon, tot = al > ao ? al + ao / 2 : ao + al / 2;   /* ~length */
+                if (tot > gPeak_) gPeak_ = tot;
+                snprintf(b, sizeof b, "%d,%02d g  |  Max. %d,%02d g", tot / 1000, (tot / 10) % 100, gPeak_ / 1000, (gPeak_ / 10) % 100);
+            } else strcpy(b, "-- g");
+            text(4u, b);
         }
+        /* status line stays empty: no "Verbinde..." (car wish 2026-12-14; the OEM displays show no link state) */
+        /* gear (B57: EGS 22 DA2E, test drive 2026-12-22); empty where the car does not give it */
+        if (f.connected && (f.valid & (1u << SP_GEAR))) {
+            if (f.gear >= 1 && f.gear <= 8) snprintf(b, sizeof b, "Gang %d", f.gear); else strcpy(b, "Gang -");
+        } else b[0] = 0;
+        text(5u, b);
     }
 
     bool startPoller() {
@@ -272,7 +260,7 @@ class SportOwl : public bmw::PluginApp {
         if (active_) { pthread_join(tid_, 0); active_ = false; }
     }
 
-    bool onReset(const bmw::Parcel &) { ++resetReq_; cdsOilPeakC_ = cdsOilC_; return true; }
+    bool onReset(const bmw::Parcel &) { ++resetReq_; cdsOilPeakC_ = cdsOilC_; gPeak_ = 0; return true; }
     /* HMI visibility (event 11): poll only while the page is on screen (same pattern as the other apps). */
     bool onVis(const bmw::Parcel &e) {
         bool vis; if (!e.readBool(vis)) return true;
@@ -291,7 +279,7 @@ public:
           cdsOilC_(0), cdsOilPeakC_(-40), cdsOil_(false) {
 
         memset(&frame_, 0, sizeof frame_);
-        memset(img_, 0, sizeof img_); memset(txt_, 0, sizeof txt_); cdsRaw_[0] = 0; cdsTq_[0] = 0;
+        memset(img_, 0, sizeof img_); memset(txt_, 0, sizeof txt_); cdsRaw_[0] = 0; cdsTq_[0] = 0; cdsLat_ = cdsLon_ = gPeak_ = 0; cdsAccAge_ = 1000u;
         memset(holdImg_, 0, sizeof holdImg_); memset(hold_, 0, sizeof hold_); memset(&last_, 0, sizeof last_); lost_ = 0;
     }
     virtual ~SportOwl() { stopPoller(); cdsUnsubscribe(); }
@@ -305,7 +293,7 @@ public:
         a.m_exec = &Action::execImpl<SportOwl, &SportOwl::onReset>; addHandler(23u, a);
         a.m_exec = &Action::execImpl<SportOwl, &SportOwl::onVis>;   addHandler(100u, 11u, a); addHandler(100u, 1u, a);   /* 11 = shown, 1 = entered */
         memset(&frame_, 0, sizeof frame_);
-        memset(img_, 0, sizeof img_); memset(txt_, 0, sizeof txt_); cdsRaw_[0] = 0; cdsTq_[0] = 0;
+        memset(img_, 0, sizeof img_); memset(txt_, 0, sizeof txt_); cdsRaw_[0] = 0; cdsTq_[0] = 0; cdsLat_ = cdsLon_ = gPeak_ = 0; cdsAccAge_ = 1000u;
         memset(holdImg_, 0, sizeof holdImg_); memset(hold_, 0, sizeof hold_); memset(&last_, 0, sizeof last_); lost_ = 0;
         resetReq_ = 0; visible_ = false;
         cdsSubscribe();
