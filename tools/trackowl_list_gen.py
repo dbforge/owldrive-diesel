@@ -14,7 +14,7 @@ OUT_XML = os.path.join(ROOT, "apps", "TrackOwl", "TrackOwl.xml"); OUT_ZIP = os.p
 # ---- layout (page area 1280 x 480) ----
 X0, W = 70, 1140                     # engine-speed bar
 RPM_Y, BAR_Y, BAR_H, SCALE_Y = 4, 62, 22, 90
-RPM_MAX, RPM_RED, RPM_STEP = 5000, 4500, 100
+RPM_MAX, RPM_RED, RPM_STEP = 5000, 4500, 100   # diesel in general
 COLS = (70, 685); COL_W = 525        # value rows: two columns of three
 ROW_Y0, ROW_DY = 150, 84
 VAL_X = 300                          # value text, from the column start
@@ -23,6 +23,8 @@ ROWS = 6
 ID_RPM, ID_SCALE, ID_ROW = 64000, 64090, 64100   # rpm bar 64000 + step (0..50); row bars 64100 + 64 * colour + step (0..32)
 # petrol engines (2026-12-22, the MG1 cars keep their range): 0..7000 rpm, red from 6500; bar 64300 + step (0..70), scale 64091
 P_MAX, P_RED, ID_RPM_P, ID_SCALE_P = 7000, 6500, 64300, 64091
+# B57 with four turbos (M550d, DDE 0F 1F E8; 2026-12-23: turns to 5500 rpm): 0..6000, red from 5500; bar 64400 + step, scale 64092
+Q_MAX, Q_RED, ID_RPM_Q, ID_SCALE_Q = 6000, 5500, 64400, 64092
 STEPS = 32                           # td_step() in src/trackdial_tables.c: 0..32
 
 INK = (201, 211, 216); TRACK = (43, 52, 57); LIVE = (226, 231, 234); RED = (230, 40, 30)
@@ -70,6 +72,8 @@ def build_zip():
     pics[ID_SCALE] = scale()
     for s in range(P_MAX // RPM_STEP + 1): pics[ID_RPM_P + s] = slanted(W, BAR_H, W * s * RPM_STEP / float(P_MAX), rmax=P_MAX, rred=P_RED)
     pics[ID_SCALE_P] = scale(P_MAX)
+    for s in range(Q_MAX // RPM_STEP + 1): pics[ID_RPM_Q + s] = slanted(W, BAR_H, W * s * RPM_STEP / float(Q_MAX), rmax=Q_MAX, rred=Q_RED)
+    pics[ID_SCALE_Q] = scale(Q_MAX)
     for ci, col in enumerate(ROW_COLOURS):
         for s in range(STEPS + 1): pics[ID_ROW + 64 * ci + s] = row_bar(s, col)
     with zipfile.ZipFile(OUT_ZIP, "w", zipfile.ZIP_DEFLATED) as z:

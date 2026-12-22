@@ -28,9 +28,13 @@ const char kGatewayFile[] = "/var/opt/hmi/data/ID5/Plugins/TrackOwl/gateway-ip.t
 const char kPrefsFile[]   = "/var/opt/hmi/data/ID5/Plugins/TrackOwl/rows.prefs";     /* list page, new defaults: not the tapes.prefs of the tapes */
 /* ---- page layout: must match tools/trackowl_list_gen.py ---- */
 const unsigned kRows = 6u;
-const unsigned kImgRpm = 64000u, kImgRow = 64100u;          /* rpm bar 64000 + rpm / 100 (0..50); row bar 64100 + 64 * colour + step */
-const unsigned kRpmMax = 5000u;              /* diesel; petrol engines: 7000 on bar 64300 + rpm / 100, scale 64091 */
+const unsigned kImgRpm = 64000u, kImgRow = 64100u;          /* rpm bar 64000 + rpm / 100 (0..60); row bar 64100 + 64 * colour + step */
+/* engine-speed range (tools/trackowl_list_gen.py): diesel in general 0..5000 (red 4500) on 64000 + rpm / 100, scale 64090;
+ * the B57 with four turbos (M550d, DDE 0F 1F E8, turns to 5500) 0..6000 (red 5500) on 64400+, scale 64092;
+ * petrol engines 0..7000 (red 6500) on 64300+, scale 64091 */
+const unsigned kRpmMax = 5000u, kImgScale = 64090u;
 const unsigned kRpmMaxP = 7000u, kImgRpmP = 64300u, kImgScaleP = 64091u;
+const unsigned kRpmMaxQ = 6000u, kImgRpmQ = 64400u, kImgScaleQ = 64092u;
 const unsigned kGraceFrames = 12u;           /* keep the last values ~3 s through a short link drop */
 /* defaults (2026-12-22): Ladedruck, Oeldruck, Oeltemperatur, Raildruck, Kuehlmittel, Getriebeoel (left column 0/2/4,
  * right 1/3/5). Lambda and Tempo stay selectable. On the B57 oil pressure is 22 42B9, the gearbox oil EGS 22 DA12. */
@@ -68,7 +72,7 @@ class TrackOwl : public bmw::PluginApp {
     int cdsOilC_; bool cdsOil_, cdsSub_;   /* oil temperature from "engine.temperature" (car data service) */
     track_frame last_;               /* last connected frame, shown through short link drops */
     unsigned lost_;
-    bool petrolScale_;                       /* the 0..7000 scale picture was sent (petrol engines) */
+    unsigned scaleImg_;                      /* engine-speed scale picture last sent (64090 at start, from the XML) */
 
     bool onCdsTemp(const bmw::BasicString<unsigned short> &v) {
         char j[160]; int c = 0, o = cdsOilC_;
@@ -168,12 +172,13 @@ class TrackOwl : public bmw::PluginApp {
         char txt[24], num[16];
         /* ---- engine speed across the top ---- */
         { long raw; int ok = trackdial_raw(&f, 1u, &raw);
-          const bool petrol = hsfz_engine_known() && !hsfz_engine_diesel();
-          const unsigned top = petrol ? kRpmMaxP : kRpmMax;
+          const bool petrol = hsfz_engine_known() && !hsfz_engine_diesel(), quad = hsfz_dde_proven() != 0;
+          const unsigned top = petrol ? kRpmMaxP : quad ? kRpmMaxQ : kRpmMax;
+          const unsigned base = petrol ? kImgRpmP : quad ? kImgRpmQ : kImgRpm, sc = petrol ? kImgScaleP : quad ? kImgScaleQ : kImgScale;
           unsigned r = ok ? (raw < 0 ? 0u : raw > (long)top ? top : (unsigned)raw) : 0u;
           if (ok) { tt_fmt(num, sizeof num, raw, 1, 0); snprintf(txt, sizeof txt, "%s 1/min", num); } else strcpy(txt, "-- 1/min");
-          if (petrol && !petrolScale_) { updateModel(73u, bmw::ImageID(kImgScaleP)); petrolScale_ = true; }
-          showPic(rpm_.bar, 72u, (petrol ? kImgRpmP : kImgRpm) + (r + 50u) / 100u);
+          if (sc != scaleImg_) { updateModel(73u, bmw::ImageID(sc)); scaleImg_ = sc; }
+          showPic(rpm_.bar, 72u, base + (r + 50u) / 100u);
           showText(rpm_.value, sizeof rpm_.value, 71u, txt); }
         /* ---- the six rows ---- */
         for (unsigned k = 0; k < kRows; ++k) {
@@ -213,7 +218,7 @@ public:
               bmw::RHMIInterfaceVersion v, const bmw::Bundle &cfg, const bmw::Bundle &res)
         : PluginApp(d, name, maj, min, v, cfg, res),
           tid_(0), active_(false), cancel_(1), resetReq_(0), generation_(0), visMask_(0u),
-          cdsOilC_(0), cdsOil_(false), cdsSub_(false), lost_(0), petrolScale_(false) {
+          cdsOilC_(0), cdsOil_(false), cdsSub_(false), lost_(0), scaleImg_(64090u) {
         memset(&frame_, 0, sizeof frame_); memset(&last_, 0, sizeof last_);
         gauge_slots_reset(slot_, kRowDefaults, (unsigned)TD_TILES);
         invalidate();
@@ -224,7 +229,7 @@ public:
     virtual bool onInit() {
         hsfz_bridge_prewarm();          /* the cable-free link is opened once at iDrive start; apps only attach */
         stopPoller();
-        memset(&frame_, 0, sizeof frame_); memset(&last_, 0, sizeof last_); lost_ = 0; petrolScale_ = false;
+        memset(&frame_, 0, sizeof frame_); memset(&last_, 0, sizeof last_); lost_ = 0; scaleImg_ = 64090u;
         gauge_prefs_load(kPrefsFile, slot_, kRowDefaults, (unsigned)TD_TILES, (unsigned)TD_CAT);
         invalidate();
         updateModel(70u, bmw::BasicString<char>("Drehzahl"));
