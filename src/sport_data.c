@@ -108,6 +108,7 @@ int sport_poll_run(const char *host, unsigned port, sport_frame *frame,
 
             if (hsfz_engine_diesel()) {
                 unsigned got = 0, k; unsigned char v[DG_N * 4]; int tq = 0, lam = 0;
+                hsfz_dde_check(fd);                     /* another diesel unit: are the B57 values right there too? */
                 const int dde = hsfz_dde_known();
                 const unsigned dg_n = dde ? 1u : (unsigned)DG_N;             /* B57: rpm only, the rest is refused */
                 if (!dde && !ref_nm && hsfz_read_obd(fd, DME, 0x63, b, 2) >= 2) ref_nm = (int)u16(b, 0);

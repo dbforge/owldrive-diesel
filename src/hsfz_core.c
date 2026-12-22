@@ -532,14 +532,29 @@ static const struct { unsigned index; unsigned char cyl; } kFamilyDme[] = {
 static const unsigned kDieselDme[] = {
     0x0F1FE8u,   /* Bosch DDE of the B57 in a G31 M550d (2018): 01 51 refused (7F 01 12), car-checked 2026-12-13 */
 };
-static volatile int s_diesel = -1;   /* 1 diesel, 0 other, -1 not decided yet */
+static volatile int s_diesel = -1;   /* 1 diesel (or standard OBD only), 0 MG1 path, -1 not decided yet */
+static volatile int s_obd_only;      /* 1 = unknown engine unit: not an MG1 of the lists, 01 51 refused (2026-12-23) */
+/* Order (2026-12-23, safe default): a proven diesel unit; an MG1 unit of the lists (petrol, as in the original);
+ * OBD 01 51 fuel type (diesel -> standard OBD, anything else -> MG1 path, as before); and a unit that answers its
+ * identification but refuses 01 51 is NOT sent the MG1 identifiers any more (a diesel reads them as other values):
+ * it gets the standard OBD path. A timeout leaves the question open for the next connection. */
 void hsfz_note_dme(int fd) {
-    unsigned char b[8]; unsigned i;
+    static const unsigned char rq[2] = {0x01, 0x51}, pre[2] = {0x41, 0x51};
+    unsigned char b[8], r[16]; unsigned i, nrc = 0; int n;
     if (!s_dme_index && hsfz_read_did(fd, 0x12, 0xF150, b, sizeof b) >= 3) s_dme_index = ((unsigned)b[0] << 16) | ((unsigned)b[1] << 8) | b[2];
     for (i = 0; s_diesel != 1 && i < sizeof kDieselDme / sizeof kDieselDme[0]; ++i)
         if (kDieselDme[i] == s_dme_index) s_diesel = 1;
-    if (s_diesel < 0 && hsfz_read_obd(fd, 0x12, 0x51, b, 1) >= 1) s_diesel = b[0] == 0x04 || b[0] == 0x13 || b[0] == 0x17;   /* diesel, hybrid diesel, bifuel diesel */
+    if (s_diesel < 0 && s_dme_index) {
+        for (i = 0; i < sizeof kKnownDme / sizeof kKnownDme[0]; ++i) if (kKnownDme[i] == s_dme_index) s_diesel = 0;
+        for (i = 0; i < sizeof kFamilyDme / sizeof kFamilyDme[0]; ++i) if (kFamilyDme[i].index == s_dme_index) s_diesel = 0;
+    }
+    if (s_diesel < 0) {
+        n = hsfz_exchange(fd, 0x12, rq, 2, pre, 2, r, sizeof r, 400, &nrc);
+        if (n >= 3) s_diesel = r[2] == 0x04 || r[2] == 0x13 || r[2] == 0x17;   /* diesel, hybrid diesel, bifuel diesel */
+        else if (n == -2 && s_dme_index) { s_diesel = 1; s_obd_only = 1; }      /* refused (7F 01 xx) by an unknown unit */
+    }
 }
+int hsfz_engine_obd_only(void) { return s_obd_only; }
 
 int hsfz_engine_diesel(void) { return s_diesel == 1; }
 int hsfz_engine_known(void) { return s_diesel >= 0; }
@@ -579,7 +594,36 @@ int hsfz_read_charge_hpa(int fd, unsigned ecu) {
  *                        a full-load pull (test drive 2026-12-22: 4153 / 4153 hPa at 2840 rpm), leads it on tip-in.
  * One request for all (the unit takes several identifiers at once); singles if that is refused. */
 static int s_dde_group_off;
-int hsfz_dde_known(void) { return s_dme_index == 0x0F1FE8u; }
+/* Other diesel units (2026-12-23): the values above are used there too once they look right with the engine running
+ * (three of three checks: torque -300..1500 Nm, lambda 0.9..30, oil pressure 0.3..8 bar, boost target 700..5000 hPa;
+ * three failed checks switch them off for the session). See hsfz_dde_check. */
+static int s_dde_state;              /* 1 plausible, -1 not, 0 not decided */
+static unsigned s_dde_good, s_dde_bad, s_dde_calls;
+int hsfz_dde_proven(void) { return s_dme_index == 0x0F1FE8u; }
+int hsfz_dde_known(void) { return hsfz_dde_proven() || s_dde_state == 1; }
+int hsfz_dde_state(void) { return hsfz_dde_proven() ? 2 : s_dde_state; }
+int hsfz_dde_plausible(int torque_Nm, int lambda_x1000, int oilp_mbar, int boost_tgt_hpa) {
+    return torque_Nm >= -300 && torque_Nm <= 1500 && lambda_x1000 >= 900 && lambda_x1000 <= 30000
+        && oilp_mbar >= 300 && oilp_mbar <= 8000 && boost_tgt_hpa >= 700 && boost_tgt_hpa <= 5000;
+}
+void hsfz_dde_check(int fd) {
+    static const hsfz_item it[4] = { {0x48A5, 2}, {0x4AF4, 2}, {0x42B9, 2}, {0x42C8, 2} };
+    unsigned char v[16], b[8]; unsigned m = 0, refused = 0, k, raw;
+    if (!hsfz_engine_diesel() || !s_dme_index || hsfz_dde_known() || s_dde_state < 0) return;
+    if ((s_dde_calls++ & 15u) != 0u) return;                       /* about every 16th round: costs nothing in between */
+    if (hsfz_read_obd(fd, 0x12, 0x0C, b, 2) < 2 || ((((unsigned)b[0] << 8) | b[1]) >> 2) < 500u) return;   /* engine running */
+    m = hsfz_read_group(fd, 0x12, 0, it, 4, v, &refused);
+    if (refused) { m = 0; for (k = 0; k < 4u; ++k)
+        if (hsfz_read_did(fd, 0x12, it[k].id, b, sizeof b) >= 2) { memcpy(v + 4 * k, b, 2); m |= 1u << k; } }
+    if (m == 15u) {
+        raw = ((unsigned)v[0] << 8) | v[1];
+        if (hsfz_dde_plausible((int)(raw * 7500u / 65535u) - 2500, (int)(((unsigned)v[4] << 8) | v[5]),
+                               (int)(((unsigned)v[8] << 8) | v[9]), (int)((((unsigned)v[12] << 8) | v[13]) * 45777u / 500000u))) ++s_dde_good;
+        else ++s_dde_bad;
+    } else if (refused || m) ++s_dde_bad;                           /* no answer at all: a timeout, ask again later */
+    if (s_dde_good >= 3u) s_dde_state = 1;
+    else if (s_dde_bad >= 3u) s_dde_state = -1;
+}
 unsigned hsfz_dde_read(int fd, int *torque_Nm, int *lambda_x1000, int *oilp_mbar, int *boost_tgt_hpa) {
     static const hsfz_item it[4] = { {0x48A5, 2}, {0x4AF4, 2}, {0x42B9, 2}, {0x42C8, 2} };
     unsigned char v[16], b[8]; unsigned m = 0, refused = 0, k;
@@ -607,13 +651,15 @@ int hsfz_egs_gear(int fd) {
     unsigned char b[8];
     if (!hsfz_dde_known() || hsfz_read_did(fd, 0x18, 0xDA2E, b, sizeof b) < 1) return -1;
     if (b[0] >= 3u && b[0] <= 9u) return (int)b[0] - 2;
-    return b[0] == 0x10u ? 8 : 0;
+    if (b[0] == 0x10u) return 8;
+    return b[0] == 0u ? 0 : -1;                    /* any other value: not this gearbox's coding, show nothing */
 }
 
 int hsfz_egs_atf_dC(int fd) {
     unsigned char b[8];
     if (!hsfz_dde_known() || hsfz_read_did(fd, 0x18, 0xDA12, b, sizeof b) < 2) return -1000;
-    return ((int)(((unsigned)b[0] << 8) | b[1]) - 48) * 10;
+    { int t = (int)(((unsigned)b[0] << 8) | b[1]) - 48;
+      return (t >= -40 && t <= 160) ? t * 10 : -1000; }   /* outside: not this gearbox's coding */
 }
 unsigned hsfz_dme_index(void) { return s_dme_index; }
 int hsfz_dme_verified(void) {

@@ -1,7 +1,7 @@
 # OwlDrive Diesel
 
 Zusätzliche Seiten unter **Mein Fahrzeug** für BMW mit NBT-Evo-Headunit (iDrive 5/6), angepasst an Dieselmotoren
-(B57, B47): Live-Werte des Motors, xDrive-Verteilung, Fehlerspeicher und Beschleunigungsmessung. Alles auf Deutsch, mit
+(getestet: B57 im M550d; andere B57 und B47 ungetestet, Benziner mit MG1 wie im Original): Live-Werte des Motors, xDrive-Verteilung, Fehlerspeicher und Beschleunigungsmessung. Alles auf Deutsch, mit
 deutschen Einheiten (bar, PS, °C, 1/min, Dezimalkomma) und im normalen iDrive-Look.
 
 > **Stand (14.12.2026):** Alle sechs Apps laufen im Entwicklungsfahrzeug, einem BMW G31 M550d (B57, NBT Evo,
@@ -32,9 +32,22 @@ und daraus berechnete Leistung. Ob ein Diesel verbaut ist, meldet das Steuerger�
 oder es wird an seiner Kennung erkannt (B57-DDE `0F 1F E8`, die 01 51 ablehnt).
 Was davon dein DDE wirklich liefert, zeigt die Steuergeräte-Abfrage in Motordiagnose.
 
-Die B57-DDE des M550d lehnt Drehmoment, Lambda und Öltemperatur über OBD ab. Dort kommen Drehmoment und Lambda aus
-zwei herstellereigenen Kennungen (22 48A5, 22 4AF4; per Probefahrt und Prüfstandskurve gefunden), die Öltemperatur
-aus dem Fahrzeugdatendienst der Headunit. Details: [docs/STAND_B57.md](docs/STAND_B57.md).
+Die B57-DDE des M550d lehnt Drehmoment, Lambda und Öltemperatur über OBD ab. Dort kommen Drehmoment, Lambda, Öldruck
+und Ladedruck-Soll aus herstellereigenen Kennungen der DDE (22 48A5, 22 4AF4, 22 42B9, 22 42C8), Getriebeöltemperatur
+und Gang aus dem Getriebe (22 DA12, 22 DA2E), alle per Messung im Auto gefunden. Die Öltemperatur und die
+Beschleunigung für den g-Kreis kommen aus dem Fahrzeugdatendienst der Headunit. Details: [docs/STAND_B57.md](docs/STAND_B57.md).
+
+**Erkennung des Motors** (der Benziner-Weg bleibt wie im Original):
+1. Bekannte DDE-Kennung (F150 `0F 1F E8`, B57 im M550d) → Diesel mit allen B57-Werten.
+2. Bekanntes MG1-Steuergerät → Benziner wie im Original.
+3. Sonst die Kraftstoffart (OBD 01 51): Diesel → Standard-OBD, sonst Benziner-Weg wie im Original.
+4. Lehnt ein unbekanntes Steuergerät auch 01 51 ab, bekommt es nur Standard-OBD, nie die MG1-Kennungen (die ein
+   Diesel als andere Werte liest).
+
+Bei einem anderen Diesel prüfen die Apps bei laufendem Motor, ob die B57-Kennungen plausible Werte liefern
+(Drehmoment, Lambda, Öldruck, Ladedruck-Soll im üblichen Bereich, dreimal hintereinander). Nur dann werden sie genutzt,
+sonst bleibt es bei Standard-OBD. Wie ein Auto erkannt wurde, zeigt die Steuergeräte-Abfrage in Motordiagnose
+(„Erkannt als: …“).
 
 Im Quelltext liegen außerdem die Vollbild-Varianten, Engine Owl (nur MG1) und Exhaust Owl (Abgasklappe, auf dem Diesel
 gesperrt). Sie werden für den Diesel nicht gebaut und nicht installiert.
@@ -42,7 +55,13 @@ gesperrt). Sie werden für den Diesel nicht gebaut und nicht installiert.
 ## Welche Autos
 
 - **BMW mit NBT Evo (iDrive 5 oder 6) und breitem Bildschirm (1440×540)**, z. B. G30/G31, G11/G12, G01/G02.
-- **Diesel B57 und B47** über die OBD-Abfragen; Benziner mit MG1 (B48, B58) wie im Original.
+- **Getestet:** G31 M550d, B57 mit vier Turbos (B57S), DDE `0F 1F E8`, Firmware Y22292I.
+- **Wahrscheinlich gleich:** andere B57S bis etwa 2020 (X5/X6/X7 M50d, 750d), wenn ihre DDE dieselbe Kennung hat.
+- **Ungetestet, Rückmeldung erwünscht:** andere B57 (530d, 540d, X5 30d/40d, Mildhybrid ab 2020) und B47: Standard-OBD
+  sicher, die B57-Werte nur, wenn die Plausibilitätsprüfung sie annimmt. Benziner mit MG1 (B48, B58): wie im Original,
+  mit der neuen Oberfläche, aber an keinem Benziner im Auto geprüft. Ältere Benziner mit MEVD17 werden nicht unterstützt.
+- **Bitte melden:** Modell, Motor, Baujahr und die Zeilen „Motorsteuergerät …“ und „Erkannt als: …“ aus
+  Motordiagnose → Optionen → Steuergeräte-Abfrage → Abfragen.
 - xDrive-Status braucht xDrive und die 8-Gang-Automatik.
 - Nicht passend: Fahrzeuge mit iDrive 7, schmale Bildschirme (800×480, 960×480).
 

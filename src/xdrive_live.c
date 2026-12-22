@@ -115,6 +115,7 @@ int xdrive_live_run(const char *host, unsigned port, xdrive_frame *frame, volati
             /* engine torque delivered: DME 22 5717, s16 deci-Nm (same DID TuningOwl uses) -> for the split estimate.
              * Diesel: OBD 01 62 actual torque in % of the reference torque 01 63 (read once per connection).
              * B57 DDE (refuses 01 62 / 63, car 2026-12-13): its own torque value 22 48A5 (hsfz_dde_read). */
+            if (hsfz_engine_diesel()) hsfz_dde_check(fd);
             if (hsfz_dde_known()) {
               int tq = 0, lam = 0;
               if (hsfz_dde_read(fd, &tq, &lam, 0, 0) & 1u) { eng = tq; valid |= 32u; } }

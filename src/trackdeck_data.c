@@ -148,6 +148,7 @@ int trackdeck_poll_run(const char *host, unsigned port, track_frame *frame,
           while (hsfz_run_ok()) {
             uint64_t now = hsfz_mono_ms();
             unsigned char b[40];   /* >=22 so the DME 0x4150 trans-temp fallback can capture offset 20-21 */
+            if (hsfz_engine_diesel()) hsfz_dde_check(fd);          /* another diesel unit: B57 values right there too? */
             int sp_valid = 0, got = 0, sp = L.speed_kph, diesel = hsfz_engine_diesel(), b57 = diesel && hsfz_dde_known();
             const unsigned char *pids = b57 ? bpids : diesel ? dpids : opids, *plen = b57 ? bplen : diesel ? dplen : oplen;
             unsigned np = b57 ? sizeof bpids : diesel ? sizeof dpids : nop;

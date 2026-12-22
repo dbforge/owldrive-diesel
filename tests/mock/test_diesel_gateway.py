@@ -42,6 +42,7 @@ OBD = {
 }
 F150 = bytes([0x0F, 0x30, 0x01])                           # an identification the apps do not list
 B57_F150 = bytes([0x0F, 0x1F, 0xE8])                       # identification of that DDE
+DDE2_F150 = bytes([0x0F, 0x22, 0x22])                      # another diesel unit, not listed (2026-12-23 scenarios)
 B57_MISSING = (0x51, 0x5C, 0x62, 0x63, 0x0B, 0x87, 0x23, 0x34)   # refused by it (7F 01 12)
 B57_DID = {0x48A5: (28836).to_bytes(2, "big"),  # engine torque 800 Nm (raw * 7500 / 65535 - 2500)
            0x4AF4: (1090).to_bytes(2, "big"),             # lambda 1.090 (0.001)
@@ -80,13 +81,18 @@ def run_once(binary, mode, secs=3):
         del obd[0x87]
     f150 = F150
     b57 = mode.endswith("-b57")
+    dde2 = mode.endswith("-dde2") or mode.endswith("-dde2x")   # unlisted unit refusing 01 51; -dde2: B57 values answer
+    if dde2:
+        f150 = DDE2_F150
+        for pid in B57_MISSING:
+            obd.pop(pid, None)
     if b57:                                      # the real G31 M550d DDE (car read 2026-12-13): no 01 51, no oil
         f150 = B57_F150                          # temperature or torque over OBD, boost only through 01 70
         for pid in B57_MISSING:
             obd.pop(pid, None)
     srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(1); srv.settimeout(20)
     port = srv.getsockname()[1]
-    count = {"group": 0, "mg1": 0, "petrol_pids": 0, "writes": 0, "dde": 0, "refused_obd": 0, "egs_b57": 0}
+    count = {"group": 0, "mg1": 0, "petrol_pids": 0, "writes": 0, "dde": 0, "refused_obd": 0, "egs_b57": 0, "dde_probe": 0}
 
     def gw():
         try:
@@ -118,6 +124,12 @@ def run_once(binary, mode, secs=3):
                         rep = bytes([0x62, 0xF1, 0x50]) + f150
                     elif uds[0] == 0x2F:
                         count["writes"] += 1
+                    elif uds[0] == 0x22 and ecu == 0x12 and not b57 and len(uds) >= 3 and len(uds) % 2 == 1 and all(
+                            (uds[i] << 8 | uds[i + 1]) in B57_DID for i in range(1, len(uds), 2)):
+                        count["dde_probe"] += 1          # B57 values asked of another diesel unit (plausibility check)
+                        if mode.endswith("-dde2"):
+                            rep = bytes([0x62]) + b"".join(uds[i:i + 2] + B57_DID[uds[i] << 8 | uds[i + 1]]
+                                                          for i in range(1, len(uds), 2))
                     elif uds[0] == 0x22 and ecu == 0x12 and b57 and len(uds) >= 3 and len(uds) % 2 == 1 and all(
                             (uds[i] << 8 | uds[i + 1]) in B57_DID for i in range(1, len(uds), 2)):
                         count["dde"] += 1                # its own values, one or several per request
@@ -169,9 +181,20 @@ def main():
     x = run_once(XDRIVE, "xdrive")
     xb = run_once(XDRIVE, "xdrive-b57")
     e = run_once(EXHAUST, "exhaust")
+    s2 = run_once(SPORT, "sport-dde2", secs=6)
+    s2x = run_once(SPORT, "sport-dde2x", secs=6)
+    u2 = run_once(TUNING, "tuning-dde2", secs=6)
     sport_bits = 0b0111111                                  # everything except the lateral g (MG1 only)
     track_bits = sum(1 << i for i in (0, 1, 2, 4, 6, 8, 9, 10, 11, 12, 15))   # boost afr cool iat rail rpm speed load tps maf oilt
     checks = [
+        ("unlisted unit refusing 01 51: never the MG1 identifiers (standard OBD only)",
+            all(r["_mg1"] == 0 for r in (s2, s2x, u2)) and s2x.get("rpm") == 4000 and s2x.get("connected") == 1),
+        ("unlisted diesel unit: B57 values checked plausible, then used (torque, gear)",
+            s2.get("torque_Nm") == 800 and s2.get("gear") == 4 and s2["_dde_probe"] >= 4),   # 3 checks, then the reads
+        ("unlisted diesel unit: values refused -> checks stop, no extras",
+            s2x["_dde_probe"] <= 15 and s2x["_dde"] == 0 and s2x["_egs_b57"] == 0 and not (s2x.get("valid", 0) >> 7) & 1),
+        ("unlisted diesel unit in Motordiagnose: oil pressure and boost target after the check",
+            u2.get("oilp_act_cbar") == 165 and u2.get("boost_tgt_hpa") == 2499),
         ("other engines: no B57-only reads (DDE 48A5/4AF4/42B9/42C8 count as MG1 above; EGS DA12/DA2E)",
             all(r["_egs_b57"] == 0 and r["_dde"] == 0 for r in (a, b, c, d, t, x))),
         ("sport: values decode", sport_ok(a)),

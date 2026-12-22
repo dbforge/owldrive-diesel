@@ -88,7 +88,14 @@ int hsfz_read_charge_hpa(int fd, unsigned ecu);
 unsigned hsfz_dde_read(int fd, int *torque_Nm, int *lambda_x1000, int *oilp_mbar, int *boost_tgt_hpa);   /* bits 1 torque, 2 lambda, 4 oil pressure, 8 boost target (hPa abs) */
 int hsfz_egs_gear(int fd);         /* B57 car: gear 1..8, 0 = standing / N / P, -1 = none (EGS 22 DA2E) */
 int hsfz_egs_atf_dC(int fd);       /* B57 car: gearbox oil temperature (EGS 22 DA12), deci-degC, -1000 = none */
-int hsfz_dde_known(void);   /* 1 = the engine unit is that B57 DDE (its manufacturer values above are known) */
+int hsfz_dde_known(void);   /* 1 = the B57 DDE 0F 1F E8, or another diesel unit whose values checked plausible */
+int hsfz_dde_proven(void);  /* 1 = the B57 DDE 0F 1F E8 itself (car-checked) */
+int hsfz_dde_state(void);   /* 2 proven, 1 checked plausible, 0 not decided yet, -1 values implausible (OBD only) */
+/* Plausibility check of the B57 values on another diesel unit: call once per poll round on a diesel (cheap: acts
+ * about every 16th call, only with the engine running). hsfz_dde_plausible is the test itself (host-tested). */
+void hsfz_dde_check(int fd);
+int hsfz_dde_plausible(int torque_Nm, int lambda_x1000, int oilp_mbar, int boost_tgt_hpa);
+int hsfz_engine_obd_only(void);    /* 1 = unknown engine unit (no MG1 of the lists, 01 51 refused): standard OBD only */
 
 /* Several values in ONE request: service 22 with up to 7 identifiers, or (obd != 0) service 01 with up to 6 PIDs.
  * The first item must be one the unit knows (its identifier is the reply prefix). The reply is walked value by value;

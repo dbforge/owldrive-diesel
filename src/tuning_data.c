@@ -107,6 +107,7 @@ static int diesel_round(int fd, tuning_frame *L, uint64_t *last_ms, uint64_t now
     static const hsfz_item it[4] = { {0x0C, 2}, {0x0F, 1}, {0x05, 1}, {0x33, 1} };
     static int group_off;            /* the unit refused the PIDs in one request: single requests from then on */
     unsigned char v[16], b[16]; unsigned m = 0, refused = 0, k; int any = 0, n, tq = 0, lam = 0;
+    hsfz_dde_check(fd);              /* another diesel unit: are the B57 values right there too? (2026-12-23) */
     if (!group_off) { m = hsfz_read_group(fd, DME, 1, it, 4, v, &refused); if (refused) { group_off = 1; m = 0; } }
     if (group_off)
         for (k = 0; k < 4u; ++k)
@@ -400,6 +401,19 @@ int tuning_debug_report(const char *host, unsigned port, char *out, unsigned cap
     hsfz_emit(out, cap, &pos, "Steuerger\344te-Abfrage (nur lesen) - Antwort / NRC je Kanal:\n");
     hsfz_note_dme(fd);
     hsfz_emit(out, cap, &pos, "Motorsteuerger\344t %06X %s\n", hsfz_dme_index(), hsfz_dme_verified() == 1 ? "(gepr\374ft)" : hsfz_dme_verified() == 2 ? "(per Datei gepr\374ft)" : hsfz_dme_verified() == 0 ? "(NICHT gepr\374ft)" : "(keine Antwort)");
+    {   /* how the apps treat this engine (2026-12-23); testers report the number above when it is not known */
+        const char *how;
+        if (!hsfz_engine_known())            how = "Motor noch nicht erkannt";
+        else if (!hsfz_engine_diesel())      how = "Benziner (MG1-Werte)";
+        else if (hsfz_dde_state() == 2)      how = "Diesel B57 (gepr\374ft)";
+        else if (hsfz_dde_state() == 1)      how = "Diesel, B57-Werte plausibel";
+        else if (hsfz_dde_state() < 0)       how = "Diesel, nur Standard-OBD";
+        else if (hsfz_engine_obd_only())     how = "unbekannt, Standard-OBD (B57-Werte: Motor laufen lassen)";
+        else                                 how = "Diesel, Standard-OBD (B57-Werte: Motor laufen lassen)";
+        hsfz_emit(out, cap, &pos, "Erkannt als: %s\n", how);
+        if (hsfz_dme_verified() != 1 && hsfz_dme_verified() != 2 && hsfz_dde_state() != 2)
+            hsfz_emit(out, cap, &pos, "%s\n", "Bitte die Nummer oben mit Modell und Motor melden.");
+    }
     dbg_one(fd, 0, 0x4000, "blk-4000", out, cap, &pos);
     if (hsfz_dme_cylinders() == 8 || hsfz_dme_verified() == 0) {   /* V8 or an engine unit not in the list: is there a second unit? */
         dbg_ecu = DME2;
