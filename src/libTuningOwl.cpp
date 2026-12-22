@@ -39,6 +39,7 @@ const unsigned kGatewayPort = 6801u;
 const unsigned kUiPeriodMs = 250u;
 const char kGatewayFile[] = "/var/opt/hmi/data/ID5/Plugins/TuningOwl/gateway-ip.txt";
 const char kPrefsFile[] = "/var/opt/hmi/data/ID5/Plugins/TuningOwl/rows.prefs";
+const unsigned kKnockButton = 714u;         /* page 102 button "Klopfen" (tuning_layout_gen.py: 711 + 3) */
 const unsigned kNameImage0 = 58100u;        /* + TR_* index; build/tuning_art_gen.py */
 
 struct PollCtx {
@@ -224,7 +225,11 @@ class TuningOwl : public bmw::PluginApp {
     bool cfgNext(const bmw::Parcel &) { cursor_ = cursor_ + 1u >= (unsigned)TR_ROWS ? 0u : cursor_ + 1u; showCfg("Zeile gew\344hlt."); return true; }
     bool cfgPrev(const bmw::Parcel &) { cursor_ = cursor_ == 0u ? (unsigned)TR_ROWS - 1u : cursor_ - 1u; showCfg("Zeile gew\344hlt."); return true; }
     bool cfgChange(const bmw::Parcel &) {
-        gauge_slot_cycle(slot_, cursor_, (unsigned)TR_ROWS, (unsigned)TR_CAT);
+        /* TR_ATF (gearbox oil, B57 only) is the last entry: other engines cycle without it, as before. A diesel skips
+         * what only a petrol engine unit gives (spark, knock, battery from the MG1 block). */
+        unsigned n = 0;
+        do gauge_slot_cycle(slot_, cursor_, (unsigned)TR_ROWS, diesel_ == 1 ? (unsigned)TR_CAT : (unsigned)TR_ATF);
+        while (diesel_ == 1 && ++n < (unsigned)TR_CAT && tr_petrol_only(slot_[cursor_]));
         cfgChanged("Wert ge\344ndert und gespeichert.");
         return true;
     }
@@ -249,6 +254,10 @@ class TuningOwl : public bmw::PluginApp {
         post(bmw::Message(kDataUpdateMessage, d), kUiPeriodMs);
     }
 
+    /* Diesel: the "Klopfen" button of the probe page (component 714, tools/tuning_layout_gen.py) is hidden, a diesel
+     * has no knock or misfire values. RHMI property 3 = visible (the XML sets it to true on images). */
+    void hideKnockButton() { setProperty(kKnockButton, 3u, bmw::Parcel(false)); }
+
     /* Once the engine type is known: diesel header pictures (no Soll caption, 58002/58003), and the diesel rows
      * unless the user has customised the rows (prefs equal to the petrol defaults count as untouched). */
     void checkEngine() {
@@ -256,6 +265,7 @@ class TuningOwl : public bmw::PluginApp {
         diesel_ = hsfz_engine_diesel() ? 1 : 0;
         if (diesel_ != 1) return;
         updateModel(40u, bmw::ImageID(58002u)); updateModel(41u, bmw::ImageID(58003u));
+        hideKnockButton();
         if (tr_is_default(slot_, TR_DEFAULTS)) {
             gauge_slots_reset(slot_, TR_DEFAULTS_DIESEL, (unsigned)TR_ROWS);
             showNames(); showCfg("Zeile w\344hlen, dann Wert \344ndern oder Zeile verschieben.");
@@ -301,6 +311,10 @@ class TuningOwl : public bmw::PluginApp {
         }
 
         /* ---- Page 2: per-cylinder knock + misfire ---- */
+        if (diesel_ == 1) {                    /* a diesel has no knock control, and its unit gives no misfire counters */
+            for (unsigned i = 0; i < 6; ++i) { set(70u + i, " "); set(80u + i, " "); }
+            set(69u, " ");                     /* the page is not reachable there (button hidden), kept empty anyway */
+        } else {
         if (f.cylinders == 8) {
             /* V8 (two engine units): the page has six lines per column, so the first four carry two cylinders each */
             const int f4000b = (v & (1u << TS_4000B)) != 0;
@@ -345,6 +359,7 @@ class TuningOwl : public bmw::PluginApp {
           else if (!f4000 && !any_mis) strcpy(b, "Klopfen / Aussetzer: keine Werte");   /* the DDE gives neither */
           else snprintf(b, sizeof b, "%s", "Klopfen / Aussetzer: unauff\344llig");
           set(69u, b); }
+        }
 
     }
 

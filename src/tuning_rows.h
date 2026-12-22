@@ -27,6 +27,11 @@ static const unsigned char TR_DEFAULTS[TR_ROWS] = { TR_BOOST, TR_IAT, TR_AFR, TR
 static const unsigned char TR_DEFAULTS_DIESEL[TR_ROWS] = { TR_BOOST, TR_RAIL, TR_AFR, TR_IAT, TR_ATF, TR_EMPTY,
                                                            TR_TORQUE, TR_HP, TR_RPM, TR_COOL, TR_OILT, TR_OILP };
 
+/* 1 for rows only a petrol engine unit (MG1) fills: spark, spark retard, knock, battery (MG1 block 0x4000) */
+static inline int tr_petrol_only(unsigned idx) {
+    return idx == TR_TIMING || idx == TR_RETARD || idx == TR_KNOCK || idx == TR_BATT;
+}
+
 /* 1 if slot equals defaults (the user never customised it) */
 static int tr_is_default(const unsigned char *slot, const unsigned char *def) {
     unsigned i;

@@ -86,7 +86,7 @@ def run_once(binary, mode, secs=3):
             obd.pop(pid, None)
     srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(1); srv.settimeout(20)
     port = srv.getsockname()[1]
-    count = {"group": 0, "mg1": 0, "petrol_pids": 0, "writes": 0, "dde": 0, "refused_obd": 0}
+    count = {"group": 0, "mg1": 0, "petrol_pids": 0, "writes": 0, "dde": 0, "refused_obd": 0, "egs_b57": 0}
 
     def gw():
         try:
@@ -128,6 +128,8 @@ def run_once(binary, mode, secs=3):
                         if b57 and uds[1:3] == b"\x42\x05":
                             rep = bytes([0x62, 0x42, 0x05, 0x80, 0x78])   # what that DDE really answers
                     elif uds[0] == 0x22 and len(uds) == 3 and (ecu, (uds[1] << 8) | uds[2]) in OTHER:
+                        if ecu == 0x18 and uds[1:3] in (b"\xDA\x12", b"\xDA\x2E"):
+                            count["egs_b57"] += 1          # gearbox values found on the B57 car only
                         rep = bytes([0x62, uds[1], uds[2]]) + OTHER[(ecu, (uds[1] << 8) | uds[2])]
                     if rep is None:
                         rep = bytes([0x7F, uds[0], 0x31])
@@ -170,6 +172,8 @@ def main():
     sport_bits = 0b0111111                                  # everything except the lateral g (MG1 only)
     track_bits = sum(1 << i for i in (0, 1, 2, 4, 6, 8, 9, 10, 11, 12, 15))   # boost afr cool iat rail rpm speed load tps maf oilt
     checks = [
+        ("other engines: no B57-only reads (DDE 48A5/4AF4/42B9/42C8 count as MG1 above; EGS DA12/DA2E)",
+            all(r["_egs_b57"] == 0 and r["_dde"] == 0 for r in (a, b, c, d, t, x))),
         ("sport: values decode", sport_ok(a)),
         ("sport: valid bits (no lateral g)", a.get("valid") == sport_bits),
         ("sport: several PIDs per request in use", a.get("grouped") == 1 and a["_group"] >= 5),

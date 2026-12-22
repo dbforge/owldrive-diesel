@@ -21,6 +21,8 @@ VAL_X = 300                          # value text, from the column start
 LBL_H = 49                           # the head unit's minimum text height
 ROWS = 6
 ID_RPM, ID_SCALE, ID_ROW = 64000, 64090, 64100   # rpm bar 64000 + step (0..50); row bars 64100 + 64 * colour + step (0..32)
+# petrol engines (2026-12-22, the MG1 cars keep their range): 0..7000 rpm, red from 6500; bar 64300 + step (0..70), scale 64091
+P_MAX, P_RED, ID_RPM_P, ID_SCALE_P = 7000, 6500, 64300, 64091
 STEPS = 32                           # td_step() in src/trackdial_tables.c: 0..32
 
 INK = (201, 211, 216); TRACK = (43, 52, 57); LIVE = (226, 231, 234); RED = (230, 40, 30)
@@ -32,7 +34,7 @@ def font(size):
             return ImageFont.truetype(f, size)
     raise SystemExit("set OWL_FONT to a TrueType font (Noto Sans)")
 
-def slanted(w, h, fill_w, ss=4):
+def slanted(w, h, fill_w, ss=4, rmax=RPM_MAX, rred=RPM_RED):
     """Engine-speed bar: dark track, white fill up to fill_w, red zone from RPM_RED (see-through where not reached)."""
     S = ss; im = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     k = 12 * S
@@ -40,16 +42,16 @@ def slanted(w, h, fill_w, ss=4):
         if x1 <= x0: return
         d.polygon([(x0 + k, 0), (x1, 0), (x1 - k, h * S), (x0, h * S)], fill=col)
     para(0, w * S, TRACK + (255,))
-    red0 = int(w * S * RPM_RED / RPM_MAX)
+    red0 = int(w * S * rred / rmax)
     para(red0, w * S, RED + (140,))
     para(0, int(fill_w * S), LIVE + (255,))
     if fill_w * S > red0: para(red0, int(fill_w * S), RED + (255,))
     return im.resize((w, h), Image.LANCZOS)
 
-def scale():
+def scale(rmax=RPM_MAX):
     im = Image.new("RGBA", (W, 34), (0, 0, 0, 0)); d = ImageDraw.Draw(im); f = font(19)
-    for r in range(0, RPM_MAX + 1, 500):
-        x = int(round((W - 2) * r / RPM_MAX))
+    for r in range(0, rmax + 1, 500):
+        x = int(round((W - 2) * r / rmax))
         d.rectangle([x, 0, x + 1, 6 if r % 1000 else 9], fill=INK + (255,))
         if r % 1000 == 0:
             t = str(r); tw = d.textlength(t, font=f)
@@ -66,6 +68,8 @@ def build_zip():
     pics = {}
     for s in range(RPM_MAX // RPM_STEP + 1): pics[ID_RPM + s] = slanted(W, BAR_H, W * s * RPM_STEP / float(RPM_MAX))
     pics[ID_SCALE] = scale()
+    for s in range(P_MAX // RPM_STEP + 1): pics[ID_RPM_P + s] = slanted(W, BAR_H, W * s * RPM_STEP / float(P_MAX), rmax=P_MAX, rred=P_RED)
+    pics[ID_SCALE_P] = scale(P_MAX)
     for ci, col in enumerate(ROW_COLOURS):
         for s in range(STEPS + 1): pics[ID_ROW + 64 * ci + s] = row_bar(s, col)
     with zipfile.ZipFile(OUT_ZIP, "w", zipfile.ZIP_DEFLATED) as z:
