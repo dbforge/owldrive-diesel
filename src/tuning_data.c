@@ -119,7 +119,12 @@ static int diesel_round(int fd, tuning_frame *L, uint64_t *last_ms, uint64_t now
     if (m) any = 1;
     n = hsfz_read_charge_hpa(fd, DME);
     if (n >= 0) { L->boost_act_hpa = n; mm_update(&L->mm[MM_BOOST], n); last_ms[TS_4205] = now; any = 1; }
-    k = hsfz_dde_read(fd, &tq, &lam);
+    { int op = 0; static unsigned atf_turn;
+      k = hsfz_dde_read(fd, &tq, &lam, &op);
+      if (k & 4u) { L->oilp_act_cbar = op / 10; mm_update(&L->mm[MM_OILP], L->oilp_act_cbar); last_ms[TS_DOIL] = now; any = 1; }
+      if ((atf_turn++ & 7u) == 0u) {               /* gearbox oil every 8th round: it changes slowly */
+          int t = hsfz_egs_atf_dC(fd);
+          if (t > -1000) { L->atf_dC = t; mm_update(&L->mm[MM_ATF], t); last_ms[TS_DATF] = now; any = 1; } } }
     if (k & 1u) { L->torque_act_dNm = tq * 10; mm_update(&L->mm[MM_TORQUE], L->torque_act_dNm); last_ms[TS_5717] = now; *tqa_fresh = 1; any = 1; }
     if (k & 2u) { L->afr_act_x100 = lam * 147 / 100; mm_update(&L->mm[MM_AFR], L->afr_act_x100); last_ms[TS_5640] = now; any = 1; }
     n = hsfz_read_obd(fd, DME, 0x6D, b, 11);         /* fuel rail: support bits, commanded A, actual A (10 kPa = 1 deci-bar) */
@@ -270,7 +275,7 @@ int tuning_poll_run(const char *host, unsigned port, tuning_frame *frame,
 
             L.valid = 0;
             for (i = 0; i < TS_N; ++i) {                 /* values that take turns stay valid for longer */
-                const unsigned lim = (sp >= 1 && (i == TS_F075 || i == TS_4310 || i == TS_BARO || i == TS_RPMOBD || i == TS_MIS7 || i == TS_MIS8 || (i >= TS_MIS1 && i < TS_MIS1 + 6u))) ? 20000u : STALE_MS;
+                const unsigned lim = (i == TS_DATF) ? 20000u : (sp >= 1 && (i == TS_F075 || i == TS_4310 || i == TS_BARO || i == TS_RPMOBD || i == TS_MIS7 || i == TS_MIS8 || (i >= TS_MIS1 && i < TS_MIS1 + 6u))) ? 20000u : STALE_MS;
                 if (last_ms[i] && now - last_ms[i] < lim) L.valid |= 1u << i;
             }
             { int batt_ok = (L.batt_cV >= 800 && L.batt_cV <= 1600);
@@ -288,6 +293,7 @@ int tuning_poll_run(const char *host, unsigned port, tuning_frame *frame,
               F->rpm = L.rpm; F->hp_tgt = L.hp_tgt; F->hp_act = L.hp_act;
               F->cool_tgt_dC = L.cool_tgt_dC; F->cool_act_dC = L.cool_act_dC;
               F->oilp_tgt_cbar = L.oilp_tgt_cbar; F->oilp_act_cbar = L.oilp_act_cbar; F->oilt_C = L.oilt_C;
+              F->atf_dC = L.atf_dC;
               for (i = 0; i < 8; ++i) { F->knock_mVms[i] = L.knock_mVms[i]; F->misfire[i] = L.misfire[i]; }
               F->batt_cV = L.batt_cV; F->rpm_obd = L.rpm_obd;
               F->valid = L.valid; F->layout_ok = L.layout_ok; F->connected = L.connected; F->cyl_absent = L.cyl_absent;

@@ -11,19 +11,21 @@ extern "C" {
 #endif
 
 enum { TR_BOOST, TR_IAT, TR_AFR, TR_RAIL, TR_TIMING, TR_RETARD, TR_TORQUE, TR_RPM, TR_HP, TR_COOL,
-       TR_OILP, TR_OILT, TR_BATT, TR_KNOCK, TR_EMPTY, TR_CAT };
+       TR_OILP, TR_OILT, TR_BATT, TR_KNOCK, TR_EMPTY,
+       TR_ATF,      /* gearbox oil temperature (B57, appended after TR_EMPTY so saved rows keep their meaning) */
+       TR_CAT };
 enum { TR_ROWS = 12 };
 
 static const char *const TR_NAME[TR_CAT] = {
     "Ladedruck bar", "Ansaugluft \260C", "Lambda", "Raildruck bar", "Z\374ndwinkel \260KW", "ZW-R\374ckn. \260KW", "Drehmoment Nm",
     "Drehzahl 1/min", "Leistung PS", "K\374hlmittel \260C", "\326ldruck bar", "\326ltemp. \260C", "Batterie V", "Klopfen max",
-    "(leer)" };   /* Latin-1; the menu page shows bar / Lambda / PS (libTuningOwl.cpp converts, tr_fill keeps psi / AFR / hp) */
+    "(leer)", "Getriebe\366l \260C" };   /* Latin-1; the menu page shows bar / Lambda / PS (libTuningOwl.cpp converts, tr_fill keeps psi / AFR / hp) */
 
 static const unsigned char TR_DEFAULTS[TR_ROWS] = { TR_BOOST, TR_IAT, TR_AFR, TR_RAIL, TR_TIMING, TR_RETARD,
                                                     TR_TORQUE, TR_RPM, TR_HP, TR_COOL, TR_OILP, TR_OILT };
 /* Diesel (B57 DDE, quiet look 2026-12-14): only what the car gives; empty rows instead of spark/knock/oil pressure. */
-static const unsigned char TR_DEFAULTS_DIESEL[TR_ROWS] = { TR_BOOST, TR_RAIL, TR_AFR, TR_IAT, TR_EMPTY, TR_EMPTY,
-                                                           TR_TORQUE, TR_HP, TR_RPM, TR_COOL, TR_OILT, TR_EMPTY };
+static const unsigned char TR_DEFAULTS_DIESEL[TR_ROWS] = { TR_BOOST, TR_RAIL, TR_AFR, TR_IAT, TR_ATF, TR_EMPTY,
+                                                           TR_TORQUE, TR_HP, TR_RPM, TR_COOL, TR_OILT, TR_OILP };
 
 /* 1 if slot equals defaults (the user never customised it) */
 static int tr_is_default(const unsigned char *slot, const unsigned char *def) {
@@ -79,8 +81,9 @@ static void tr_fill(unsigned idx, const tuning_frame *f, tr_row *r) {
     case TR_COOL:   r->hasT = 1; r->tgtOk = (v & (1 << TS_4310)) != 0; r->tgt = f->cool_tgt_dC;
                     r->actOk = frpm; r->act = f->cool_act_dC; tr_mm(r, &f->mm[MM_COOL]); r->scale = 10; break;
     case TR_OILP:   r->hasT = 1; r->tgtOk = ff02c; r->tgt = f->oilp_tgt_cbar;
-                    r->actOk = oil_ok; r->act = f->oilp_act_cbar; tr_mm(r, &f->mm[MM_OILP]); r->scale = 100; break;
+                    r->actOk = oil_ok || (v & (1 << TS_DOIL)) != 0; r->act = f->oilp_act_cbar; tr_mm(r, &f->mm[MM_OILP]); r->scale = 100; break;
     case TR_OILT:   r->actOk = oil_ok; r->act = f->oilt_C; tr_mm(r, &f->mm[MM_OILT]); break;
+    case TR_ATF:    r->actOk = (v & (1 << TS_DATF)) != 0; r->act = f->atf_dC; tr_mm(r, &f->mm[MM_ATF]); r->scale = 10; break;
     case TR_BATT:   r->actOk = f4000; r->act = f->batt_cV; r->scale = 100; break;
     case TR_KNOCK: { int i, mx = -1, lo = 0, hi = 0, seen = 0;                 /* worst cylinder, V*ms */
         for (i = 0; i < 8; ++i) {

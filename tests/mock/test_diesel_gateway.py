@@ -44,11 +44,13 @@ F150 = bytes([0x0F, 0x30, 0x01])                           # an identification t
 B57_F150 = bytes([0x0F, 0x1F, 0xE8])                       # identification of that DDE
 B57_MISSING = (0x51, 0x5C, 0x62, 0x63, 0x0B, 0x87, 0x23, 0x34)   # refused by it (7F 01 12)
 B57_DID = {0x48A5: (28836).to_bytes(2, "big"),  # engine torque 800 Nm (raw * 7500 / 65535 - 2500)
-           0x4AF4: (1090).to_bytes(2, "big")}             # lambda 1.090 (0.001)
+           0x4AF4: (1090).to_bytes(2, "big"),             # lambda 1.090 (0.001)
+           0x42B9: (1650).to_bytes(2, "big")}             # oil pressure 1.65 bar (mbar)
 OTHER = {                                                  # (unit, identifier) -> payload, units other than the engine
     (0x29, 0xDBE1): bytes([1]),                            # DSC: xDrive mode
     (0x19, 0xDB32): (800).to_bytes(2, "big"),              # transfer case: 200 Nm to the front axle
     (0x18, 0xDA2A): (2000).to_bytes(2, "big") * 2,         # gearbox: input 2000 rpm, output 2000 rpm -> 6th gear
+    (0x18, 0xDA12): (128).to_bytes(2, "big"),              # gearbox oil 80 degC (raw - 48)
 }
 
 
@@ -189,8 +191,10 @@ def main():
         ("tuning B57: fresh slots (OBD block, boost, torque, lambda, rail), none of MG1", all(
             (u.get("valid", 0) >> b) & 1 for b in (24, 3, 10, 7, 5)) and not any(
             (u.get("valid", 0) >> b) & 1 for b in (0, 1, 20))),
-        ("tuning B57: no MG1 identifiers asked (no bogus 1.62 bar / oil pressure)", u["_mg1"] == 0
-            and u.get("oilp_act_cbar") == 0),
+        ("tuning B57: no MG1 identifiers asked; oil pressure 1.65 bar from 22 42B9", u["_mg1"] == 0
+            and u.get("oilp_act_cbar") == 165),
+        ("track B57: oil pressure 22 42B9, gearbox oil EGS 22 DA12", tb.get("oilp_cbar") == 165
+            and tb.get("trans_dC") == 800),
         ("track: values decode", t.get("connected") == 1 and t.get("boost_cpsi") == 2175 and t.get("oilt_dC") == 900
             and t.get("rail_cbar") == 180000 and t.get("cool_dC") == 900 and t.get("iat_dC") == 300
             and t.get("rpm") == 4000 and t.get("afr_x100") == 2205),

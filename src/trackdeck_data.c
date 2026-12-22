@@ -193,6 +193,10 @@ int trackdeck_poll_run(const char *host, unsigned port, track_frame *frame,
                   int hpa = hsfz_read_charge_hpa(fd, DME);
                   if (hpa >= 0) { got = 1; if (decode_boost(hpa, &L) >= 0) { last_ms[TD_BOOST] = now; mm_update(&L.mm[TD_BOOST], L.boost_cpsi); } }
                   did = 0; }
+              if (b57 && did == 0xd9d0) {                         /* the M550d's 8HP answers DA12, not D9D0 */
+                  int t = hsfz_egs_atf_dC(fd);
+                  if (t > -1000) { got = 1; L.trans_dC = t; last_ms[TD_TRANS] = now; mm_update(&L.mm[TD_TRANS], t); }
+                  did = 0; }
               if (diesel && did != 0xd9d0) did = 0;               /* diesel: a DDE uses MG1 identifiers for other values; only
                                                                      the gearbox (EGS) is asked */
               int dl = did ? hsfz_read_did(fd, did == 0xd9d0 ? EGS : DME, did, b, sizeof b) : 0;
@@ -200,10 +204,15 @@ int trackdeck_poll_run(const char *host, unsigned port, track_frame *frame,
 
             /* B57 DDE: lambda from 22 4AF4 every tick, rail pressure from 01 6D (actual A, 10 kPa) every other tick */
             if (b57) {
-                int tq = 0, lam = 0;
-                if (hsfz_dde_read(fd, &tq, &lam) & 2u) {
+                int tq = 0, lam = 0, op = 0;
+                unsigned k = hsfz_dde_read(fd, &tq, &lam, &op);
+                if (k & 2u) {
                     got = 1; L.afr_x100 = lam * 147 / 100;          /* lambda x1000 -> AFR x100 (lambda * 14.7) */
                     last_ms[TD_AFR] = now; mm_update(&L.mm[TD_AFR], td_val(&L, TD_AFR));
+                }
+                if (k & 4u) {                                       /* oil pressure 22 42B9, mbar -> centi-bar */
+                    got = 1; L.oilp_cbar = op / 10;
+                    last_ms[TD_OILP] = now; mm_update(&L.mm[TD_OILP], td_val(&L, TD_OILP));
                 }
                 if ((rounds & 1u) && hsfz_read_obd(fd, DME, 0x6D, b, 11) >= 5 && (b[0] & 2u)) {
                     got = 1; L.rail_cbar = (int)(((unsigned)b[3] << 8) | b[4]) * 10;

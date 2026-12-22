@@ -45,7 +45,8 @@ extern "C" void *tuningfs_probe_thread(void *arg) {
 /* German row names of the fallback page (catalogue order = TR_*) */
 const char *const kRowDe[TR_CAT] = {
     "Ladedruck bar", "Ansaugluft \260C", "Lambda", "Raildruck bar", "Z\374ndwinkel \260KW", "ZW-R\374cknahme", "Drehmoment Nm",
-    "Drehzahl 1/min", "Leistung PS", "K\374hlmittel \260C", "\326ldruck bar", "\326ltemperatur \260C", "Batterie V", "Klopfen max", "(leer)" };
+    "Drehzahl 1/min", "Leistung PS", "K\374hlmittel \260C", "\326ldruck bar", "\326ltemperatur \260C", "Batterie V", "Klopfen max", "(leer)",
+    "Getriebe\366l \260C" };
 /* tuning_rows.h units -> German display units: boost psi*10 -> bar*100, hp -> PS, AFR*100 -> lambda*100 */
 int row_de(unsigned idx, int v) {
     if (idx == (unsigned)TR_BOOST) return v * 20 / 29;

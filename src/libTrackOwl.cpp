@@ -31,9 +31,9 @@ const unsigned kRows = 6u;
 const unsigned kImgRpm = 64000u, kImgRow = 64100u;          /* rpm bar 64000 + rpm / 100 (0..50); row bar 64100 + 64 * colour + step */
 const unsigned kRpmMax = 5000u;
 const unsigned kGraceFrames = 12u;           /* keep the last values ~3 s through a short link drop */
-/* defaults (car 2026-12-14, B57): Ladedruck, Lambda, Oeltemperatur, Raildruck, Kuehlmittel, Tempo; the B57 gives no oil
- * pressure or gearbox temperature, so they are not shown by default (still selectable) */
-const unsigned char kRowDefaults[TD_TILES] = {0, 7, 16, 8, 4, 2, 0, 0};
+/* defaults (2026-12-22): Ladedruck, Oeldruck, Oeltemperatur, Raildruck, Kuehlmittel, Getriebeoel (left column 0/2/4,
+ * right 1/3/5). Lambda and Tempo stay selectable. On the B57 oil pressure is 22 42B9, the gearbox oil EGS 22 DA12. */
+const unsigned char kRowDefaults[TD_TILES] = {0, 3, 16, 8, 4, 5, 0, 0};
 /* names as written in the car (Latin-1 for the head unit), catalogue order = TD_NAMES */
 const char *const kName[TD_CAT] = {"Ladedruck", "Drehzahl", "Tempo", "\326ldruck", "K\374hlmittel", "Getriebe\366l", "Ansaugluft",
     "Lambda", "Raildruck", "Motorlast", "Drosselklappe", "Z\374ndwinkel", "Beschleunigung", "GK kurz", "GK lang",
