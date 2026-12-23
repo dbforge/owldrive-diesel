@@ -157,6 +157,10 @@ FW_NAMES = ("libAppFramework.A.so", "libCoreFramework.A.so")
 FW_OURS = ("75aff211cfe29e904cdc8545bf8f4e9174c132dc0469e0a7ef84296391ada69f",
            "235d275fbf7eeebaa955641202f971c260be2e49d9addda1227f5eb0316a2156")
 FW_OURS_LABEL = "Y21432J / T21424I"
+# The diesel builds were tested on this pair as well (G31 M550d, firmware Y22292I, 2026-12): counts as tested.
+FW_TESTED = {FW_OURS: FW_OURS_LABEL,
+             ("0d6353b466610757a0957037f59d85fee263b130b7c36c07bb6a46547a4f235f",
+              "58f5ec5072980257ae2092bd29f92f549197e929fda186437b0cc20d84f61f7f"): "Y22292I (G31 M550d)"}
 PANELS_OK = ((1280, 480), (1440, 540), (1920, 720))      # 8:3 panels: one layout fits all three
 SPLIT_PLUGINS, SPLIT_FW = DEF["plugins"], DEF["fw_dir"]
 LOCAL_PLUGINS, LOCAL_FW = "/var/opt/hmi/data/ID5/Plugins", "/opt/hmi/ID5/lib"
@@ -227,8 +231,8 @@ def gate_check(car, fw_dir, skip, allow_other=False):
             break
     print("  screen: %s" % ("%dx%d" % screen if screen else "unknown"))
 
-    if pair == FW_OURS:
-        print("  framework: the version these apps were built and tested on (%s)" % FW_OURS_LABEL)
+    if pair == FW_OURS or pair in FW_TESTED:
+        print("  framework: a version these apps were built and tested on (%s)" % FW_TESTED.get(pair, FW_OURS_LABEL))
         print("  framework gate: OK")
     elif known:
         print("  framework: another known NBT Evo version (%s)" % ", ".join(known))
